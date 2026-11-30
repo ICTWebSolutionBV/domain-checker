@@ -171,10 +171,10 @@ class SettingsController extends Controller
         return back()->with('status', 'Passkey added successfully.');
     }
 
-    public function destroyPasskey(Request $request, Passkey $passkey): RedirectResponse
+    public function destroyPasskey(Request $request, Passkey $userPasskey): RedirectResponse
     {
-        abort_unless($passkey->authenticatable_id === $request->user()->id, 403);
-        $passkey->delete();
+        abort_unless($userPasskey->authenticatable_id === $request->user()->id, 403);
+        $userPasskey->delete();
 
         return back()->with('status', 'Passkey removed.');
     }

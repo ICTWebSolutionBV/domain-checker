@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Notifications\QueuedResetPassword;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Middleware\TrustHosts;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -65,5 +67,21 @@ class SecurityHardeningTest extends TestCase
 
             return true;
         });
+    }
+
+    public function test_only_this_host_and_its_subdomains_are_trusted(): void
+    {
+        config(['app.url' => 'https://check.example.nl']);
+        // Resolving the HTTP kernel is what applies bootstrap/app.php.
+        $this->app->make(Kernel::class);
+
+        $patterns = $this->app->make(TrustHosts::class)->hosts();
+        $trusted = fn (string $host): bool => array_any($patterns, fn (string $pattern) => preg_match('{'.$pattern.'}i', $host) === 1);
+
+        $this->assertTrue($trusted('check.example.nl'));
+        $this->assertTrue($trusted('www.check.example.nl'));
+        $this->assertFalse($trusted('check.example.nl.evil.com'));
+        $this->assertFalse($trusted('checkXexample.nl'));
+        $this->assertFalse($trusted('evilcheck.example.nl'));
     }
 }
