@@ -78,7 +78,8 @@ Route::middleware('auth')->group(function () {
     // Passkey management
     Route::get('/passkeys/register-options', [SettingsController::class, 'passkeyRegisterOptions'])->name('passkeys.register-options');
     Route::post('/passkeys', [SettingsController::class, 'storePasskey'])->name('passkeys.store');
-    Route::delete('/passkeys/{passkey}', [SettingsController::class, 'destroyPasskey'])->name('passkeys.destroy');
+    // Not {passkey}: laravel/passkeys binds that name to its own model.
+    Route::delete('/passkeys/{userPasskey}', [SettingsController::class, 'destroyPasskey'])->name('passkeys.destroy');
 
     // Settings
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings');

@@ -33,9 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Second lock on the same door: refuse requests whose Host header is not
         // this application. APP_URL's host (plus its subdomains) only.
-        $middleware->trustHosts(at: fn () => array_filter([
-            parse_url((string) config('app.url'), PHP_URL_HOST),
-        ]));
+        $middleware->trustHosts();
 
         $middleware->encryptCookies(except: ['theme']);
 
