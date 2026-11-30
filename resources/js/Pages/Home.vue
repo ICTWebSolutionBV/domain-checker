@@ -696,8 +696,8 @@ const statusConfig = (status) => STATUS[status] ?? STATUS.unknown
             <div v-if="isChecking" class="mb-5">
                 <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1.5">
                     <span
-                        >Checking <span class="font-medium text-gray-700 dark:text-gray-300">{{ searchedDomain }}</span
-                        >…</span
+                        >Checking
+                        <span class="font-medium text-gray-700 dark:text-gray-300">{{ searchedDomain }}</span>…</span
                     >
                     <span>{{ checkedCount }} / {{ totalCount }}</span>
                 </div>
