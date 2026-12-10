@@ -78,7 +78,8 @@ class SecurityHeaders
         $script = trim("'self' 'nonce-{$nonce}' ".$assetOrigins);
         $style = trim("'self' 'nonce-{$nonce}' ".$assetOrigins);
         $font = trim("'self' ".$assetOrigins);
-        $img = trim("'self' data: ".$assetOrigins);
+        // basemaps.cartocdn.com serves the map tiles on the IP pages
+        $img = trim("'self' data: https://basemaps.cartocdn.com ".$assetOrigins);
         $connect = trim("'self' ".$assetOrigins);
 
         return implode('; ', [

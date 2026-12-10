@@ -22,6 +22,9 @@ class ContentSecurityPolicyTest extends TestCase
 
         $this->assertStringContainsString("frame-ancestors 'none'", $policy);
         $this->assertStringContainsString("object-src 'none'", $policy);
+
+        // The map on the IP pages loads its tiles from CARTO.
+        $this->assertMatchesRegularExpression('/img-src [^;]*https:\/\/basemaps\.cartocdn\.com/', $policy);
     }
 
     /**

@@ -31,6 +31,7 @@
         "@inertiajs/vue3": "^3.0.3",
         "@lucide/vue": "^1.45.0",
         "@simplewebauthn/browser": "^14.0.0",
+        "leaflet": "^1.9.4",
         "vue": "^3.5.32"
     }
 }
