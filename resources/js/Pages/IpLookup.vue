@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onScopeDispose } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import IpMap from '@/Components/IpMap.vue'
 import { MapPin, Search, Loader2, Network, Clock, Shield, AlertTriangle, History, ArrowRight } from '@lucide/vue'
 
 const props = defineProps({
@@ -152,13 +153,7 @@ const toneClasses = {
     indigo: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800',
 }
 
-const mapSrc = computed(() => {
-    const r = result.value
-    if (!r || typeof r.lat !== 'number' || typeof r.lon !== 'number') return null
-    const delta = 0.8
-    const bbox = [r.lon - delta, r.lat - delta, r.lon + delta, r.lat + delta].join(',')
-    return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${r.lat},${r.lon}`
-})
+const hasCoords = computed(() => typeof result.value?.lat === 'number' && typeof result.value?.lon === 'number')
 
 function formatRelative(value) {
     if (!value) return ''
@@ -292,15 +287,10 @@ onMounted(() => {
 
                     <!-- Map -->
                     <div
-                        v-if="mapSrc"
+                        v-if="hasCoords"
                         class="border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950"
                     >
-                        <iframe
-                            :src="mapSrc"
-                            class="w-full h-72 border-0"
-                            loading="lazy"
-                            referrerpolicy="no-referrer"
-                        />
+                        <IpMap :lat="result.lat" :lon="result.lon" class="h-72" />
                     </div>
                 </div>
 

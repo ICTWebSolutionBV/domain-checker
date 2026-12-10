@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import IpMap from '@/Components/IpMap.vue'
 import { useClipboard } from '@/composables/useClipboard'
 import {
     Wifi,
@@ -89,13 +90,7 @@ const toneClasses = {
     indigo: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800',
 }
 
-const mapSrc = computed(() => {
-    const r = props.result
-    if (!r || typeof r.lat !== 'number' || typeof r.lon !== 'number') return null
-    const delta = 0.8
-    const bbox = [r.lon - delta, r.lat - delta, r.lon + delta, r.lat + delta].join(',')
-    return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${r.lat},${r.lon}`
-})
+const hasCoords = computed(() => typeof props.result?.lat === 'number' && typeof props.result?.lon === 'number')
 
 function detectBrowser() {
     const ua = navigator.userAgent
@@ -362,8 +357,8 @@ onMounted(() => {
                 </div>
 
                 <!-- Map -->
-                <div v-if="mapSrc" class="border-t border-gray-200 dark:border-gray-800">
-                    <iframe :src="mapSrc" class="w-full h-64 border-0" loading="lazy" referrerpolicy="no-referrer" />
+                <div v-if="hasCoords" class="border-t border-gray-200 dark:border-gray-800">
+                    <IpMap :lat="result.lat" :lon="result.lon" class="h-64" />
                 </div>
             </div>
 
