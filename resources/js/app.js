@@ -33,4 +33,6 @@ createInertiaApp({
     progress: {
         color: '#6366f1',
     },
+    // The progress bar injects a <style>; without the CSP nonce the browser refuses it
+    nonce: document.querySelector('script[nonce]')?.nonce,
 })
