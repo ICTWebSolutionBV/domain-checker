@@ -39,7 +39,8 @@ function blankBlock(label) {
         email: '',
         kvk: '',
         vatId: '',
-        authCode: '',
+        // Keyed by domain, so each domain in the group carries its own code
+        authCodes: {},
         notes: '',
     }
 }
@@ -130,7 +131,11 @@ function blockSummary(block, idx) {
 
     if (block.domains.length) {
         lines.push('Domains:')
-        block.domains.forEach((d) => lines.push(`  • ${d}`))
+        const pad = Math.max(...block.domains.map((d) => d.length))
+        block.domains.forEach((d) => {
+            const code = (block.authCodes[d] || '').trim()
+            lines.push(code ? `  • ${d.padEnd(pad)}  EPP: ${code}` : `  • ${d}`)
+        })
     } else {
         lines.push('Domains: (none)')
     }
@@ -158,11 +163,6 @@ function blockSummary(block, idx) {
         lines.push('Registrant:')
         const pad = Math.max(...reg.map(([k]) => k.length))
         reg.forEach(([k, v]) => lines.push(`  ${k.padEnd(pad)} : ${String(v).trim()}`))
-    }
-
-    if (block.authCode && block.authCode.trim()) {
-        lines.push('')
-        lines.push(`Auth / EPP code: ${block.authCode.trim()}`)
     }
 
     if (block.notes && block.notes.trim()) {
@@ -647,19 +647,38 @@ const showPreview = ref(false)
                                 </FormField>
                             </div>
 
-                            <FormField
-                                label="Auth / EPP code"
-                                hint="(optional — same code applies to every domain in this group)"
-                                v-slot="field"
-                            >
-                                <input
-                                    v-bind="field"
-                                    v-model="block.authCode"
-                                    type="text"
-                                    placeholder="EPP code from current registrar"
-                                    class="ui-input font-mono"
-                                />
-                            </FormField>
+                            <fieldset>
+                                <legend class="ui-label">
+                                    Auth / EPP codes
+                                    <span class="ui-label-hint">(optional — one per domain)</span>
+                                </legend>
+                                <p v-if="!block.domains.length" class="ui-help">
+                                    Add domains above to enter the code for each one here.
+                                </p>
+                                <div v-else class="space-y-2">
+                                    <div
+                                        v-for="d in block.domains"
+                                        :key="d"
+                                        class="grid grid-cols-1 sm:grid-cols-[minmax(0,14rem)_1fr] sm:items-center gap-1 sm:gap-3"
+                                    >
+                                        <label
+                                            :for="`transfer-epp-${i}-${d}`"
+                                            class="text-sm font-mono text-gray-700 dark:text-gray-300 truncate"
+                                            :title="d"
+                                            >{{ d }}</label
+                                        >
+                                        <input
+                                            :id="`transfer-epp-${i}-${d}`"
+                                            v-model="block.authCodes[d]"
+                                            type="text"
+                                            autocomplete="off"
+                                            spellcheck="false"
+                                            placeholder="EPP code from current registrar"
+                                            class="ui-input font-mono"
+                                        />
+                                    </div>
+                                </div>
+                            </fieldset>
 
                             <FormField label="Notes" hint="(optional)" v-slot="field">
                                 <textarea
