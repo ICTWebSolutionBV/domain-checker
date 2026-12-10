@@ -63,7 +63,9 @@ class SecurityHeaders
      *   from our own build output, so nothing about rendering this page
      *   depends on a host we do not control.
      * - connect-src is 'self' because every check streams from our own SSE
-     *   endpoints; the registry traffic happens server-side.
+     *   endpoints; the registry traffic happens server-side. The one exception
+     *   is ipify, which only the visitor's browser can ask for its own
+     *   IPv4 and IPv6 address.
      */
     private function contentSecurityPolicy(): string
     {
@@ -80,7 +82,8 @@ class SecurityHeaders
         $font = trim("'self' ".$assetOrigins);
         // basemaps.cartocdn.com serves the map tiles on the IP pages
         $img = trim("'self' data: https://basemaps.cartocdn.com ".$assetOrigins);
-        $connect = trim("'self' ".$assetOrigins);
+        // The My IP page asks ipify for the visitor's IPv4 and IPv6 address separately
+        $connect = trim("'self' https://api4.ipify.org https://api6.ipify.org ".$assetOrigins);
 
         return implode('; ', [
             "default-src 'self'",

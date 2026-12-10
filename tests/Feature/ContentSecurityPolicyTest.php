@@ -25,6 +25,9 @@ class ContentSecurityPolicyTest extends TestCase
 
         // The map on the IP pages loads its tiles from CARTO.
         $this->assertMatchesRegularExpression('/img-src [^;]*https:\/\/basemaps\.cartocdn\.com/', $policy);
+
+        // The My IP page detects both address families through ipify.
+        $this->assertMatchesRegularExpression('/connect-src [^;]*https:\/\/api4\.ipify\.org https:\/\/api6\.ipify\.org/', $policy);
     }
 
     /**
