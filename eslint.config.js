@@ -38,6 +38,7 @@ export default [
                 Blob: 'readonly',
                 FormData: 'readonly',
                 EventSource: 'readonly',
+                MutationObserver: 'readonly',
             },
         },
         rules: {
