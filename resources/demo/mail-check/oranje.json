@@ -1,0 +1,838 @@
+{
+    "scan": {
+        "domain": "bouwbedrijf-voorbeeld.nl",
+        "org_domain": "bouwbedrijf-voorbeeld.nl",
+        "scanned_at": "2026-12-18T20:14:00+01:00",
+        "duration_ms": 3520,
+        "score": 6.2,
+        "verdict": "attention",
+        "is_parked": false,
+        "verdict_sentence": "Vervalste mail van @bouwbedrijf-voorbeeld.nl wordt wel gesignaleerd, maar niet tegengehouden.",
+        "counts": {
+            "critical": 0,
+            "warning": 4,
+            "info": 2,
+            "ok": 3
+        },
+        "minor_count": 4,
+        "mail_provider": {
+            "key": "m365",
+            "name": "Microsoft 365"
+        },
+        "dns_provider": {
+            "key": "cloudflare",
+            "name": "Cloudflare"
+        },
+        "registrar": "Hostnet B.V.",
+        "checks": {
+            "spf": {
+                "status": "warning",
+                "summary": "Geldig record met ~all, maar 9 van de 10 toegestane lookups zijn gebruikt.",
+                "weight": 25,
+                "points": 12.5,
+                "records": [
+                    "v=spf1 include:spf.protection.outlook.com include:servers.mcsv.net include:_spf.exact.com include:spf.onbekend-crm.nl ~all"
+                ],
+                "all": "~all",
+                "lookups": 9,
+                "lookup_limit": 10,
+                "void_lookups": 0,
+                "tree": [
+                    {
+                        "term": "include:spf.protection.outlook.com",
+                        "lookups": 1,
+                        "service_key": "m365",
+                        "children": []
+                    },
+                    {
+                        "term": "include:servers.mcsv.net",
+                        "lookups": 1,
+                        "service_key": "mailchimp",
+                        "children": []
+                    },
+                    {
+                        "term": "include:_spf.exact.com",
+                        "lookups": 3,
+                        "service_key": "exact",
+                        "children": [
+                            {
+                                "term": "include:_spf1.exact.com",
+                                "lookups": 1,
+                                "service_key": "exact",
+                                "children": []
+                            },
+                            {
+                                "term": "include:_spf2.exact.com",
+                                "lookups": 1,
+                                "service_key": "exact",
+                                "children": []
+                            }
+                        ]
+                    },
+                    {
+                        "term": "include:spf.onbekend-crm.nl",
+                        "lookups": 4,
+                        "service_key": null,
+                        "children": [
+                            {
+                                "term": "a:mail.onbekend-crm.nl",
+                                "lookups": 1,
+                                "service_key": null,
+                                "children": []
+                            },
+                            {
+                                "term": "mx",
+                                "lookups": 1,
+                                "service_key": null,
+                                "children": []
+                            },
+                            {
+                                "term": "include:_spf.crmmailer-voorbeeld.nl",
+                                "lookups": 1,
+                                "service_key": null,
+                                "children": []
+                            }
+                        ]
+                    }
+                ]
+            },
+            "dmarc": {
+                "status": "warning",
+                "summary": "DMARC staat op p=none: het monitort alleen en beschermt niet. De rapporten komen mogelijk niet aan.",
+                "weight": 35,
+                "points": 17.5,
+                "record": "v=DMARC1; p=none; rua=mailto:a91f3c@rapporten.dmarc-dienst-voorbeeld.nl",
+                "host": "_dmarc.bouwbedrijf-voorbeeld.nl",
+                "via_org_domain": false,
+                "cname_chain": [],
+                "tags": [
+                    {
+                        "tag": "v",
+                        "value": "DMARC1",
+                        "explanation": "Versie van het protocol; moet vooraan staan."
+                    },
+                    {
+                        "tag": "p",
+                        "value": "none",
+                        "explanation": "Ontvangers doen niets met mail die de controle niet doorstaat: alleen meekijken."
+                    },
+                    {
+                        "tag": "rua",
+                        "value": "mailto:a91f3c@rapporten.dmarc-dienst-voorbeeld.nl",
+                        "explanation": "Hier gaan de dagelijkse samenvattingen naartoe; dit adres staat bij een andere organisatie."
+                    }
+                ]
+            },
+            "dkim": {
+                "status": "ok",
+                "summary": "DKIM actief: selector1 en selector2 (Microsoft 365) en k1 (Mailchimp).",
+                "weight": 25,
+                "points": 25,
+                "tried": 29,
+                "selectors": [
+                    {
+                        "selector": "selector1",
+                        "found": true,
+                        "source": "mx",
+                        "cname_chain": [
+                            "selector1._domainkey.bouwbedrijf-voorbeeld.nl",
+                            "selector1-bouwbedrijf-voorbeeld-nl._domainkey.bouwbedrijfvoorbeeld.onmicrosoft.com"
+                        ],
+                        "key_type": "rsa",
+                        "key_bits": 2048,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "selector2",
+                        "found": true,
+                        "source": "mx",
+                        "cname_chain": [
+                            "selector2._domainkey.bouwbedrijf-voorbeeld.nl",
+                            "selector2-bouwbedrijf-voorbeeld-nl._domainkey.bouwbedrijfvoorbeeld.onmicrosoft.com"
+                        ],
+                        "key_type": "rsa",
+                        "key_bits": 1024,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "google",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "k1",
+                        "found": true,
+                        "source": "spf",
+                        "cname_chain": [
+                            "k1._domainkey.bouwbedrijf-voorbeeld.nl",
+                            "dkim.mcsv.net"
+                        ],
+                        "key_type": "rsa",
+                        "key_bits": 2048,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "k2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "k3",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "s1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "s2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "default",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "dkim",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "mail",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "smtp",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "mxvault",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "transip-a",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "transip-b",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "transip-c",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "fm1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "fm2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "fm3",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "protonmail",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "protonmail2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "protonmail3",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "zoho",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "zmail",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "mandrill",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "everlytickey1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "everlytickey2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "cm",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "sig1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    }
+                ]
+            },
+            "mx": {
+                "status": "ok",
+                "summary": "Eén mailserver bij Microsoft 365.",
+                "records": [
+                    {
+                        "priority": 0,
+                        "host": "bouwbedrijf-voorbeeld-nl.mail.protection.outlook.com",
+                        "ips": [
+                            "198.51.100.14",
+                            "198.51.100.15"
+                        ],
+                        "provider_key": "m365"
+                    }
+                ],
+                "null_mx": false,
+                "implicit": false,
+                "starttls": "skipped"
+            },
+            "mta_sts": {
+                "status": "error",
+                "summary": "Kon niet controleren: het beleidsbestand reageerde niet binnen 3 seconden.",
+                "weight": 7,
+                "points": 0,
+                "txt": null,
+                "policy": null,
+                "policy_url": "https://mta-sts.bouwbedrijf-voorbeeld.nl/.well-known/mta-sts.txt",
+                "error": "Time-out na 3 s"
+            },
+            "tls_rpt": {
+                "status": "not_set",
+                "summary": "Geen TLS-RPT ingesteld.",
+                "record": null
+            },
+            "bimi": {
+                "status": "not_set",
+                "summary": "Geen BIMI ingesteld.",
+                "weight": 3,
+                "points": 0,
+                "record": null,
+                "svg_url": null,
+                "vmc": false
+            },
+            "dnssec": {
+                "status": "warning",
+                "summary": "DNSSEC staat uit: er is geen DS-record bij de parent.",
+                "weight": 5,
+                "points": 2.5,
+                "enabled": false,
+                "ds": [],
+                "nameservers": [
+                    "dana.ns.cloudflare.com",
+                    "ivan.ns.cloudflare.com"
+                ]
+            }
+        },
+        "findings": [
+            {
+                "id": "f1",
+                "check": "dmarc",
+                "code": "dmarc_policy_none",
+                "severity": "warning",
+                "is_minor": false,
+                "title": "DMARC staat op p=none: alleen meekijken",
+                "explanation": "Het DMARC-beleid is p=none. Ontvangers rapporteren wel, maar weigeren of quarantainen niets. Vervalste mail komt dus gewoon aan.",
+                "explanation_customer": "Uw domein is nu wel in beeld, maar vervalste mail wordt nog niet tegengehouden.",
+                "advice": "Los eerst de rua-autorisatie op, zodat de rapporten aankomen. Monitor daarna 2 tot 4 weken, zet het beleid dan op p=quarantine en later op p=reject.",
+                "advice_customer": "Wij zorgen eerst dat u de rapporten ontvangt en schakelen na een paar weken over op een beleid dat vervalste mail echt tegenhoudt.",
+                "suggested_record": {
+                    "host": "_dmarc",
+                    "type": "TXT",
+                    "value": "v=DMARC1; p=quarantine; rua=mailto:a91f3c@rapporten.dmarc-dienst-voorbeeld.nl"
+                },
+                "current_record": "v=DMARC1; p=none; rua=mailto:a91f3c@rapporten.dmarc-dienst-voorbeeld.nl",
+                "source": "v=DMARC1; p=none; rua=mailto:a91f3c@rapporten.dmarc-dienst-voorbeeld.nl"
+            },
+            {
+                "id": "f2",
+                "check": "dmarc",
+                "code": "dmarc_rua_unauthorized",
+                "severity": "warning",
+                "is_minor": false,
+                "title": "Rapporten naar een extern domein zonder autorisatie",
+                "explanation": "De rua gaat naar rapporten.dmarc-dienst-voorbeeld.nl, een ander domein. Daar ontbreekt het autorisatierecord bouwbedrijf-voorbeeld.nl._report._dmarc.dmarc-dienst-voorbeeld.nl (TXT v=DMARC1). Ontvangers sturen de rapporten dan niet door.",
+                "explanation_customer": "De rapporten over uw mail worden verstuurd naar een andere partij, maar die heeft nog geen toestemming ingesteld. Daardoor komen ze niet aan.",
+                "advice": "Laat de beheerder van dmarc-dienst-voorbeeld.nl het autorisatierecord plaatsen, of stuur de rapporten naar een adres op uw eigen domein.",
+                "advice_customer": "Wij vragen uw rapportagedienst om de toestemming in te stellen, of sturen de rapporten naar een eigen adres.",
+                "suggested_record": {
+                    "host": "bouwbedrijf-voorbeeld.nl._report._dmarc.dmarc-dienst-voorbeeld.nl",
+                    "type": "TXT",
+                    "value": "v=DMARC1"
+                },
+                "current_record": null,
+                "source": "v=DMARC1; p=none; rua=mailto:a91f3c@rapporten.dmarc-dienst-voorbeeld.nl"
+            },
+            {
+                "id": "f3",
+                "check": "spf",
+                "code": "spf_near_limit",
+                "severity": "warning",
+                "is_minor": false,
+                "title": "SPF zit tegen de lookup-limiet (9/10)",
+                "explanation": "Het record gebruikt 9 van de 10 toegestane DNS-lookups (Microsoft 365: 1, Mailchimp: 1, Exact: 3, spf.onbekend-crm.nl: 4). Eén include erbij en SPF geeft een permerror.",
+                "explanation_customer": "Uw SPF-instelling zit tegen de grens aan. Voegt u nog een dienst toe, dan kan alle mail ineens als verdacht worden gezien.",
+                "advice": "Controleer of spf.onbekend-crm.nl nog nodig is: die kost 4 lookups. Verwijder wat niet meer mailt of vervang includes door vaste IP-adressen.",
+                "advice_customer": "Wij zoeken uit of alle diensten in de lijst nog nodig zijn en ruimen op wat niet meer gebruikt wordt.",
+                "suggested_record": null,
+                "current_record": null,
+                "source": "v=spf1 include:spf.protection.outlook.com include:servers.mcsv.net include:_spf.exact.com include:spf.onbekend-crm.nl ~all"
+            },
+            {
+                "id": "f4",
+                "check": "dnssec",
+                "code": "dnssec_off",
+                "severity": "warning",
+                "is_minor": false,
+                "title": "DNSSEC staat uit",
+                "explanation": "Er is geen DS-record bij de parent (.nl). DNS-antwoorden zijn niet ondertekend, dus ze zijn niet te controleren op vervalsing.",
+                "explanation_customer": "Uw DNS-gegevens zijn niet ondertekend. Daardoor is het moeilijker te zien of ze onderweg zijn aangepast.",
+                "advice": "Zet DNSSEC aan in Cloudflare (DNS, Settings, DNSSEC) en plaats het getoonde DS-record bij de registrar.",
+                "advice_customer": "Wij zetten DNSSEC aan en regelen de koppeling met uw domeinregistratie.",
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f5",
+                "check": "spf",
+                "code": "spf_unknown_include",
+                "severity": "info",
+                "is_minor": false,
+                "title": "Onbekende dienst mailt namens dit domein",
+                "explanation": "include:spf.onbekend-crm.nl staat niet in de kennistabel. Het kost 4 lookups en we weten niet wat het verstuurt.",
+                "explanation_customer": "Er is een dienst die namens uw domein mag mailen, maar we herkennen die niet. Misschien is die niet meer in gebruik.",
+                "advice": "Vraag na bij de klant welk systeem dit is (CRM?). Is het nog in gebruik, voeg het dan toe aan de kennistabel. Zo niet, verwijder de include.",
+                "advice_customer": "Wij vragen u welk systeem dit is en of het nog nodig is.",
+                "suggested_record": null,
+                "current_record": null,
+                "source": "include:spf.onbekend-crm.nl"
+            },
+            {
+                "id": "f6",
+                "check": "mta_sts",
+                "code": "mta_sts_unchecked",
+                "severity": "info",
+                "is_minor": false,
+                "title": "MTA-STS kon niet worden gecontroleerd",
+                "explanation": "Het beleidsbestand op mta-sts.bouwbedrijf-voorbeeld.nl gaf geen antwoord binnen 3 seconden. Dat zegt niets over of MTA-STS bestaat.",
+                "explanation_customer": "Deze controle is mislukt, dus we weten niet of dit is ingesteld. Het is niet gemeld als fout.",
+                "advice": "Scan opnieuw. Blijft het mislukken, controleer dan of de host mta-sts.bouwbedrijf-voorbeeld.nl bereikbaar is.",
+                "advice_customer": "Wij proberen deze controle opnieuw.",
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f7",
+                "check": "spf",
+                "code": "spf_softfail",
+                "severity": "info",
+                "is_minor": true,
+                "title": "SPF eindigt op ~all: overweeg -all",
+                "explanation": "Het record eindigt op ~all (softfail). internet.nl accepteert dit; -all is strenger.",
+                "explanation_customer": "Uw instelling is acceptabel. Een strengere variant is mogelijk als alle diensten bekend zijn.",
+                "advice": "Ga naar -all zodra duidelijk is wie er allemaal mailt.",
+                "advice_customer": "Kan later strenger, na het opruimen.",
+                "suggested_record": null,
+                "current_record": null,
+                "source": "v=spf1 include:spf.protection.outlook.com include:servers.mcsv.net include:_spf.exact.com include:spf.onbekend-crm.nl ~all"
+            },
+            {
+                "id": "f8",
+                "check": "dkim",
+                "code": "dkim_rsa_1024",
+                "severity": "info",
+                "is_minor": true,
+                "title": "selector2 gebruikt een 1024-bit sleutel",
+                "explanation": "selector2 (CNAME naar Microsoft 365) heeft een RSA-sleutel van 1024 bit. 2048 bit is nu de norm.",
+                "explanation_customer": "Eén van de handtekeningsleutels is wat korter dan tegenwoordig gebruikelijk.",
+                "advice": "Roteer de sleutels in Microsoft 365 (Defender, DKIM, Rotate keys) naar 2048 bit.",
+                "advice_customer": "Wij verversen de sleutel; het is een kleine ingreep.",
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f9",
+                "check": "bimi",
+                "code": "bimi_missing",
+                "severity": "info",
+                "is_minor": true,
+                "title": "BIMI niet ingesteld",
+                "explanation": "Geen default._bimi TXT-record. Vereist DMARC op quarantine of reject.",
+                "explanation_customer": "Hiermee verschijnt uw logo bij ontvangers. Alleen branding.",
+                "advice": "Pas zinvol zodra DMARC is aangescherpt.",
+                "advice_customer": "Mogelijk later.",
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f10",
+                "check": "tls_rpt",
+                "code": "tls_rpt_missing",
+                "severity": "info",
+                "is_minor": true,
+                "title": "TLS-RPT niet ingesteld",
+                "explanation": "Geen _smtp._tls TXT-record. Pas nuttig samen met MTA-STS.",
+                "explanation_customer": "Hiermee krijgt u meldingen als versleutelde aflevering mislukt.",
+                "advice": "Voeg het record toe zodra MTA-STS in gebruik is.",
+                "advice_customer": "Volgt als MTA-STS aan gaat.",
+                "suggested_record": {
+                    "host": "_smtp._tls",
+                    "type": "TXT",
+                    "value": "v=TLSRPTv1; rua=mailto:tls-rapporten@bouwbedrijf-voorbeeld.nl"
+                },
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f11",
+                "check": "spf",
+                "code": "spf_valid",
+                "severity": "ok",
+                "is_minor": false,
+                "title": "SPF is geldig",
+                "explanation": "Eén v=spf1-record, geen syntaxfouten, geen lussen en geen void lookups.",
+                "explanation_customer": "Uw SPF-instelling is correct opgebouwd.",
+                "advice": null,
+                "advice_customer": null,
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f12",
+                "check": "dkim",
+                "code": "dkim_ok",
+                "severity": "ok",
+                "is_minor": false,
+                "title": "DKIM is actief voor Microsoft 365 en Mailchimp",
+                "explanation": "selector1 en selector2 verwijzen via een CNAME naar Microsoft 365; k1 naar Mailchimp.",
+                "explanation_customer": "Uitgaande mail wordt digitaal ondertekend.",
+                "advice": null,
+                "advice_customer": null,
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f13",
+                "check": "mx",
+                "code": "mx_ok",
+                "severity": "ok",
+                "is_minor": false,
+                "title": "Mail komt aan bij Microsoft 365",
+                "explanation": "Eén MX-record naar bouwbedrijf-voorbeeld-nl.mail.protection.outlook.com.",
+                "explanation_customer": "Uw inkomende mail loopt via Microsoft 365.",
+                "advice": null,
+                "advice_customer": null,
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            }
+        ],
+        "senders": [
+            {
+                "service_key": "m365",
+                "name": "Microsoft 365",
+                "via": "mx",
+                "include": "spf.protection.outlook.com",
+                "known": true
+            },
+            {
+                "service_key": "mailchimp",
+                "name": "Mailchimp",
+                "via": "spf_include",
+                "include": "servers.mcsv.net",
+                "known": true
+            },
+            {
+                "service_key": "exact",
+                "name": "Exact",
+                "via": "spf_include",
+                "include": "_spf.exact.com",
+                "known": true
+            },
+            {
+                "service_key": null,
+                "name": "spf.onbekend-crm.nl",
+                "via": "spf_include",
+                "include": "spf.onbekend-crm.nl",
+                "known": false
+            }
+        ],
+        "checklist": [
+            {
+                "id": "c1",
+                "label": "MX wijst al naar Microsoft 365: niets aanpassen",
+                "done": true
+            },
+            {
+                "id": "c2",
+                "label": "SPF-include van Microsoft 365 behouden",
+                "done": true
+            },
+            {
+                "id": "c3",
+                "label": "Mailchimp en Exact blijven mailen: includes meenemen bij elke SPF-wijziging",
+                "done": false
+            },
+            {
+                "id": "c4",
+                "label": "Navragen wat spf.onbekend-crm.nl verstuurt en of het nog nodig is",
+                "done": false
+            },
+            {
+                "id": "c5",
+                "label": "DMARC: rua-autorisatie laten instellen of rapporten naar een eigen adres sturen",
+                "done": false
+            },
+            {
+                "id": "c6",
+                "label": "Na 2 tot 4 weken monitoren DMARC op p=quarantine zetten",
+                "done": false
+            },
+            {
+                "id": "c7",
+                "label": "DKIM selector2 verversen naar een 2048-bit sleutel",
+                "done": false
+            },
+            {
+                "id": "c8",
+                "label": "DNSSEC aanzetten in Cloudflare en het DS-record bij de registrar plaatsen",
+                "done": false
+            },
+            {
+                "id": "c9",
+                "label": "MTA-STS opnieuw controleren (time-out bij de laatste scan)",
+                "done": false
+            }
+        ]
+    },
+    "history": [
+        {
+            "id": "s1",
+            "scanned_at": "2026-11-27T10:32:00+01:00",
+            "score": 1.5,
+            "verdict": "vulnerable",
+            "statuses": {
+                "spf": "critical",
+                "dmarc": "critical",
+                "dkim": "not_found",
+                "mx": "ok",
+                "mta_sts": "not_set",
+                "tls_rpt": "not_set",
+                "bimi": "not_set",
+                "dnssec": "warning"
+            },
+            "changes": [
+                "Eerste scan"
+            ]
+        },
+        {
+            "id": "s2",
+            "scanned_at": "2026-12-07T14:05:00+01:00",
+            "score": 5.8,
+            "verdict": "attention",
+            "statuses": {
+                "spf": "ok",
+                "dmarc": "warning",
+                "dkim": "not_found",
+                "mx": "ok",
+                "mta_sts": "not_set",
+                "tls_rpt": "not_set",
+                "bimi": "not_set",
+                "dnssec": "warning"
+            },
+            "changes": [
+                "SPF-record geplaatst (Microsoft 365 en Mailchimp)",
+                "DMARC toegevoegd (p=none)"
+            ]
+        },
+        {
+            "id": "s3",
+            "scanned_at": "2026-12-18T20:14:00+01:00",
+            "score": 6.2,
+            "verdict": "attention",
+            "statuses": {
+                "spf": "warning",
+                "dmarc": "warning",
+                "dkim": "ok",
+                "mx": "ok",
+                "mta_sts": "error",
+                "tls_rpt": "not_set",
+                "bimi": "not_set",
+                "dnssec": "warning"
+            },
+            "changes": [
+                "DKIM gevonden: selector1 en selector2 (Microsoft 365) en k1 (Mailchimp)",
+                "SPF: Exact en een CRM toegevoegd, nu 9 van de 10 lookups",
+                "MTA-STS: kon niet worden gecontroleerd (time-out)"
+            ]
+        }
+    ]
+}
