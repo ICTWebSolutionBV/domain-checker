@@ -1,0 +1,774 @@
+{
+    "scan": {
+        "domain": "advocaat-voorbeeld.nl",
+        "org_domain": "advocaat-voorbeeld.nl",
+        "scanned_at": "2026-12-18T20:11:00+01:00",
+        "duration_ms": 2410,
+        "score": 10,
+        "verdict": "good",
+        "is_parked": false,
+        "verdict_sentence": "Recipients reject forged mail from @advocaat-voorbeeld.nl.",
+        "counts": {
+            "critical": 0,
+            "warning": 0,
+            "info": 1,
+            "ok": 7
+        },
+        "minor_count": 0,
+        "mail_provider": {
+            "key": "google",
+            "name": "Google Workspace"
+        },
+        "dns_provider": {
+            "key": "cloudflare",
+            "name": "Cloudflare"
+        },
+        "registrar": "Antagonist B.V.",
+        "checks": {
+            "spf": {
+                "status": "ok",
+                "summary": "One valid record with -all and 4 of the 10 lookups.",
+                "weight": 25,
+                "points": 25,
+                "records": [
+                    "v=spf1 include:_spf.google.com -all"
+                ],
+                "all": "-all",
+                "lookups": 4,
+                "lookup_limit": 10,
+                "void_lookups": 0,
+                "tree": [
+                    {
+                        "term": "include:_spf.google.com",
+                        "lookups": 4,
+                        "service_key": "google",
+                        "children": [
+                            {
+                                "term": "include:_netblocks.google.com",
+                                "lookups": 1,
+                                "service_key": "google",
+                                "children": []
+                            },
+                            {
+                                "term": "include:_netblocks2.google.com",
+                                "lookups": 1,
+                                "service_key": "google",
+                                "children": []
+                            },
+                            {
+                                "term": "include:_netblocks3.google.com",
+                                "lookups": 1,
+                                "service_key": "google",
+                                "children": []
+                            }
+                        ]
+                    }
+                ]
+            },
+            "dmarc": {
+                "status": "ok",
+                "summary": "DMARC is on p=reject with reporting: forged mail is rejected.",
+                "weight": 35,
+                "points": 35,
+                "record": "v=DMARC1; p=reject; sp=reject; rua=mailto:dmarc-rapporten@advocaat-voorbeeld.nl; adkim=r; aspf=r; pct=100",
+                "host": "_dmarc.advocaat-voorbeeld.nl",
+                "via_org_domain": false,
+                "cname_chain": [],
+                "tags": [
+                    {
+                        "tag": "v",
+                        "value": "DMARC1",
+                        "explanation": "Protocol version; must come first."
+                    },
+                    {
+                        "tag": "p",
+                        "value": "reject",
+                        "explanation": "Recipients reject mail that fails the check."
+                    },
+                    {
+                        "tag": "sp",
+                        "value": "reject",
+                        "explanation": "The same strict policy applies to subdomains."
+                    },
+                    {
+                        "tag": "rua",
+                        "value": "mailto:dmarc-rapporten@advocaat-voorbeeld.nl",
+                        "explanation": "Daily summaries are sent to this address on your own domain."
+                    },
+                    {
+                        "tag": "adkim",
+                        "value": "r",
+                        "explanation": "The DKIM check may also pass for a subdomain of the sender domain."
+                    },
+                    {
+                        "tag": "aspf",
+                        "value": "r",
+                        "explanation": "The SPF check may also pass for a subdomain of the sender domain."
+                    },
+                    {
+                        "tag": "pct",
+                        "value": "100",
+                        "explanation": "The policy applies to all mail, not just a share of it."
+                    }
+                ]
+            },
+            "dkim": {
+                "status": "ok",
+                "summary": "DKIM is active: selector google, RSA 2048-bit.",
+                "weight": 25,
+                "points": 25,
+                "tried": 29,
+                "selectors": [
+                    {
+                        "selector": "selector1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "selector2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "google",
+                        "found": true,
+                        "source": "mx",
+                        "cname_chain": [],
+                        "key_type": "rsa",
+                        "key_bits": 2048,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "k1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "k2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "k3",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "s1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "s2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "default",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "dkim",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "mail",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "smtp",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "mxvault",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "transip-a",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "transip-b",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "transip-c",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "fm1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "fm2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "fm3",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "protonmail",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "protonmail2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "protonmail3",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "zoho",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "zmail",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "mandrill",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "everlytickey1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "everlytickey2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "cm",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "sig1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    }
+                ]
+            },
+            "mx": {
+                "status": "ok",
+                "summary": "Five mail servers at Google Workspace.",
+                "records": [
+                    {
+                        "priority": 1,
+                        "host": "aspmx.l.google.com",
+                        "ips": [
+                            "198.51.100.31",
+                            "2001:db8:30::31"
+                        ],
+                        "provider_key": "google"
+                    },
+                    {
+                        "priority": 5,
+                        "host": "alt1.aspmx.l.google.com",
+                        "ips": [
+                            "198.51.100.32",
+                            "2001:db8:30::32"
+                        ],
+                        "provider_key": "google"
+                    },
+                    {
+                        "priority": 5,
+                        "host": "alt2.aspmx.l.google.com",
+                        "ips": [
+                            "198.51.100.33",
+                            "2001:db8:30::33"
+                        ],
+                        "provider_key": "google"
+                    },
+                    {
+                        "priority": 10,
+                        "host": "alt3.aspmx.l.google.com",
+                        "ips": [
+                            "198.51.100.34",
+                            "2001:db8:30::34"
+                        ],
+                        "provider_key": "google"
+                    },
+                    {
+                        "priority": 10,
+                        "host": "alt4.aspmx.l.google.com",
+                        "ips": [
+                            "198.51.100.35",
+                            "2001:db8:30::35"
+                        ],
+                        "provider_key": "google"
+                    }
+                ],
+                "null_mx": false,
+                "implicit": false,
+                "starttls": "skipped"
+            },
+            "mta_sts": {
+                "status": "ok",
+                "summary": "MTA-STS is on enforce and the mx patterns match the MX records.",
+                "weight": 7,
+                "points": 7,
+                "txt": "v=STSv1; id=20261105T090000",
+                "policy": {
+                    "version": "STSv1",
+                    "mode": "enforce",
+                    "mx": [
+                        "aspmx.l.google.com",
+                        "*.aspmx.l.google.com"
+                    ],
+                    "max_age": 1209600
+                },
+                "policy_url": "https://mta-sts.advocaat-voorbeeld.nl/.well-known/mta-sts.txt",
+                "error": null
+            },
+            "tls_rpt": {
+                "status": "ok",
+                "summary": "TLS-RPT is set up: reports go to an address of your own.",
+                "record": "v=TLSRPTv1; rua=mailto:tls-rapporten@advocaat-voorbeeld.nl"
+            },
+            "bimi": {
+                "status": "ok",
+                "summary": "BIMI with an SVG logo; no VMC certificate yet.",
+                "weight": 3,
+                "points": 3,
+                "record": "v=BIMI1; l=https://advocaat-voorbeeld.nl/assets/bimi-logo.svg; a=;",
+                "svg_url": "https://advocaat-voorbeeld.nl/assets/bimi-logo.svg",
+                "vmc": false
+            },
+            "dnssec": {
+                "status": "ok",
+                "summary": "DNSSEC is on: DS record present at the parent.",
+                "weight": 5,
+                "points": 5,
+                "enabled": true,
+                "ds": [
+                    "2371 13 2 C4A8E91D07F3B52A6E18D4C09B7F25A3E6D1C8B04F972A5E3D60B1C8F4A79E02"
+                ],
+                "nameservers": [
+                    "kate.ns.cloudflare.com",
+                    "rob.ns.cloudflare.com"
+                ]
+            }
+        },
+        "findings": [
+            {
+                "id": "f1",
+                "check": "bimi",
+                "code": "bimi_no_vmc",
+                "severity": "info",
+                "is_minor": false,
+                "title": "BIMI without a VMC certificate",
+                "explanation": "The logo is an SVG, but there is no VMC or CMC in the a= tag. Gmail and Apple Mail then don't show the logo.",
+                "explanation_customer": "Your logo is not shown next to your mail yet, because that needs an official brand certificate.",
+                "advice": "Optional: request a VMC or CMC from a recognised provider and put the URL in the a= tag.",
+                "advice_customer": "This is only for your image. We can request it if you want.",
+                "suggested_record": {
+                    "host": "default._bimi",
+                    "type": "TXT",
+                    "value": "v=BIMI1; l=https://advocaat-voorbeeld.nl/assets/bimi-logo.svg; a=https://advocaat-voorbeeld.nl/assets/bimi-vmc.pem;"
+                },
+                "current_record": "v=BIMI1; l=https://advocaat-voorbeeld.nl/assets/bimi-logo.svg; a=;",
+                "source": "v=BIMI1; l=https://advocaat-voorbeeld.nl/assets/bimi-logo.svg; a=;"
+            },
+            {
+                "id": "f2",
+                "check": "dmarc",
+                "code": "dmarc_reject",
+                "severity": "ok",
+                "is_minor": false,
+                "title": "DMARC is on p=reject",
+                "explanation": "Policy p=reject for the domain and subdomains, pct=100, rua to an address of your own.",
+                "explanation_customer": "Recipients reject forged mail that uses your sender address.",
+                "advice": null,
+                "advice_customer": null,
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f3",
+                "check": "spf",
+                "code": "spf_hardfail",
+                "severity": "ok",
+                "is_minor": false,
+                "title": "SPF ends in -all",
+                "explanation": "One record with only Google Workspace, 4 of the 10 lookups.",
+                "explanation_customer": "Only Google may send mail for your domain.",
+                "advice": null,
+                "advice_customer": null,
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f4",
+                "check": "dkim",
+                "code": "dkim_ok",
+                "severity": "ok",
+                "is_minor": false,
+                "title": "DKIM is active (Google Workspace)",
+                "explanation": "Selector google with a 2048-bit RSA key.",
+                "explanation_customer": "Outgoing mail is digitally signed.",
+                "advice": null,
+                "advice_customer": null,
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f5",
+                "check": "mx",
+                "code": "mx_ok",
+                "severity": "ok",
+                "is_minor": false,
+                "title": "Mail is delivered to Google Workspace",
+                "explanation": "Five MX records (aspmx.l.google.com and alt1 through alt4).",
+                "explanation_customer": "Your incoming mail goes through Google Workspace.",
+                "advice": null,
+                "advice_customer": null,
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f6",
+                "check": "mta_sts",
+                "code": "mta_sts_enforce",
+                "severity": "ok",
+                "is_minor": false,
+                "title": "MTA-STS is on enforce",
+                "explanation": "The policy requires encrypted delivery, the mx patterns match and max_age is 14 days.",
+                "explanation_customer": "Mail to you is always delivered encrypted.",
+                "advice": null,
+                "advice_customer": null,
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f7",
+                "check": "dnssec",
+                "code": "dnssec_ok",
+                "severity": "ok",
+                "is_minor": false,
+                "title": "DNSSEC is on",
+                "explanation": "DS record present at the parent, Cloudflare nameservers.",
+                "explanation_customer": "Your DNS data is signed.",
+                "advice": null,
+                "advice_customer": null,
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f8",
+                "check": "tls_rpt",
+                "code": "tls_rpt_ok",
+                "severity": "ok",
+                "is_minor": false,
+                "title": "TLS-RPT is set up",
+                "explanation": "Reports on encrypted delivery go to tls-rapporten@advocaat-voorbeeld.nl.",
+                "explanation_customer": "You get a notice when encrypted delivery fails.",
+                "advice": null,
+                "advice_customer": null,
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            }
+        ],
+        "senders": [
+            {
+                "service_key": "google",
+                "name": "Google Workspace",
+                "via": "mx",
+                "include": "_spf.google.com",
+                "known": true
+            }
+        ],
+        "checklist": [
+            {
+                "id": "c1",
+                "label": "MX switched to Google Workspace",
+                "done": true
+            },
+            {
+                "id": "c2",
+                "label": "SPF replaced by include:_spf.google.com with -all",
+                "done": true
+            },
+            {
+                "id": "c3",
+                "label": "DKIM key google (2048-bit) published and activated",
+                "done": true
+            },
+            {
+                "id": "c4",
+                "label": "Confirmed with the customer that no other services send mail for the domain",
+                "done": true
+            },
+            {
+                "id": "c5",
+                "label": "DMARC: worked through p=none, then p=quarantine and p=reject",
+                "done": true
+            },
+            {
+                "id": "c6",
+                "label": "MTA-STS and TLS-RPT set up and put on enforce",
+                "done": true
+            },
+            {
+                "id": "c7",
+                "label": "Optional: request a VMC certificate so the BIMI logo is shown",
+                "done": false
+            }
+        ]
+    },
+    "history": [
+        {
+            "id": "s1",
+            "scanned_at": "2026-10-14T09:20:00+02:00",
+            "score": 1.5,
+            "verdict": "vulnerable",
+            "statuses": {
+                "spf": "critical",
+                "dmarc": "critical",
+                "dkim": "not_found",
+                "mx": "ok",
+                "mta_sts": "not_set",
+                "tls_rpt": "not_set",
+                "bimi": "not_set",
+                "dnssec": "warning"
+            },
+            "changes": [
+                "First scan, at takeover"
+            ]
+        },
+        {
+            "id": "s2",
+            "scanned_at": "2026-10-28T11:45:00+01:00",
+            "score": 7.3,
+            "verdict": "attention",
+            "statuses": {
+                "spf": "ok",
+                "dmarc": "warning",
+                "dkim": "ok",
+                "mx": "ok",
+                "mta_sts": "not_set",
+                "tls_rpt": "not_set",
+                "bimi": "not_set",
+                "dnssec": "ok"
+            },
+            "changes": [
+                "MX switched to Google Workspace",
+                "SPF replaced: Google only, with -all",
+                "DKIM key google (2048-bit) published",
+                "DMARC added (p=none, with rua)",
+                "DNSSEC switched on"
+            ]
+        },
+        {
+            "id": "s3",
+            "scanned_at": "2026-11-18T15:10:00+01:00",
+            "score": 9.4,
+            "verdict": "attention",
+            "statuses": {
+                "spf": "ok",
+                "dmarc": "ok",
+                "dkim": "ok",
+                "mx": "ok",
+                "mta_sts": "warning",
+                "tls_rpt": "ok",
+                "bimi": "not_set",
+                "dnssec": "ok"
+            },
+            "changes": [
+                "DMARC tightened to p=quarantine",
+                "MTA-STS added in testing mode",
+                "TLS-RPT added"
+            ]
+        },
+        {
+            "id": "s4",
+            "scanned_at": "2026-12-18T20:11:00+01:00",
+            "score": 10,
+            "verdict": "good",
+            "statuses": {
+                "spf": "ok",
+                "dmarc": "ok",
+                "dkim": "ok",
+                "mx": "ok",
+                "mta_sts": "ok",
+                "tls_rpt": "ok",
+                "bimi": "ok",
+                "dnssec": "ok"
+            },
+            "changes": [
+                "DMARC tightened to p=reject",
+                "MTA-STS put on enforce",
+                "BIMI added (SVG, no VMC yet)"
+            ]
+        }
+    ]
+}

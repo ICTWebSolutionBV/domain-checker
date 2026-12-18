@@ -1,0 +1,661 @@
+{
+    "scan": {
+        "domain": "kapsalon-voorbeeld.nl",
+        "org_domain": "kapsalon-voorbeeld.nl",
+        "scanned_at": "2026-12-18T20:09:00+01:00",
+        "duration_ms": 2860,
+        "score": 1.8,
+        "verdict": "vulnerable",
+        "is_parked": false,
+        "verdict_sentence": "Anyone can currently send mail that appears to come from @kapsalon-voorbeeld.nl.",
+        "counts": {
+            "critical": 2,
+            "warning": 1,
+            "info": 1,
+            "ok": 2
+        },
+        "minor_count": 2,
+        "mail_provider": {
+            "key": "transip",
+            "name": "TransIP"
+        },
+        "dns_provider": {
+            "key": "transip",
+            "name": "TransIP"
+        },
+        "registrar": "TransIP B.V.",
+        "checks": {
+            "spf": {
+                "status": "critical",
+                "summary": "Two SPF records found: that is invalid (permerror), so recipients ignore both.",
+                "weight": 25,
+                "points": 0,
+                "records": [
+                    "v=spf1 include:_spf.transip.email ~all",
+                    "v=spf1 include:spf.protection.outlook.com -all"
+                ],
+                "all": null,
+                "lookups": 2,
+                "lookup_limit": 10,
+                "void_lookups": 0,
+                "tree": [
+                    {
+                        "record": 1,
+                        "term": "include:_spf.transip.email",
+                        "lookups": 1,
+                        "service_key": "transip",
+                        "children": []
+                    },
+                    {
+                        "record": 2,
+                        "term": "include:spf.protection.outlook.com",
+                        "lookups": 1,
+                        "service_key": "m365",
+                        "children": []
+                    }
+                ]
+            },
+            "dmarc": {
+                "status": "critical",
+                "summary": "No DMARC record found, not even on the organisational domain.",
+                "weight": 35,
+                "points": 0,
+                "record": null,
+                "host": "_dmarc.kapsalon-voorbeeld.nl",
+                "via_org_domain": false,
+                "cname_chain": [],
+                "tags": []
+            },
+            "dkim": {
+                "status": "not_found",
+                "summary": "No DKIM found on 29 common selectors. That doesn't mean it is missing.",
+                "weight": 25,
+                "points": 12.5,
+                "tried": 29,
+                "selectors": [
+                    {
+                        "selector": "selector1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "selector2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "google",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "k1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "k2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "k3",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "s1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "s2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "default",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "dkim",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "mail",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "smtp",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "mxvault",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "transip-a",
+                        "found": false,
+                        "source": "mx",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "transip-b",
+                        "found": false,
+                        "source": "mx",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "transip-c",
+                        "found": false,
+                        "source": "mx",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "fm1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "fm2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "fm3",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "protonmail",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "protonmail2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "protonmail3",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "zoho",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "zmail",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "mandrill",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "everlytickey1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "everlytickey2",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "cm",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    },
+                    {
+                        "selector": "sig1",
+                        "found": false,
+                        "source": "list",
+                        "cname_chain": [],
+                        "key_type": null,
+                        "key_bits": null,
+                        "testing": false,
+                        "revoked": false
+                    }
+                ]
+            },
+            "mx": {
+                "status": "ok",
+                "summary": "Three mail servers, all at TransIP.",
+                "records": [
+                    {
+                        "priority": 10,
+                        "host": "mx0.transip.email",
+                        "ips": [
+                            "203.0.113.21",
+                            "2001:db8:20::21"
+                        ],
+                        "provider_key": "transip"
+                    },
+                    {
+                        "priority": 20,
+                        "host": "mx1.transip.email",
+                        "ips": [
+                            "203.0.113.22",
+                            "2001:db8:20::22"
+                        ],
+                        "provider_key": "transip"
+                    },
+                    {
+                        "priority": 30,
+                        "host": "mx2.transip.email",
+                        "ips": [
+                            "203.0.113.23",
+                            "2001:db8:20::23"
+                        ],
+                        "provider_key": "transip"
+                    }
+                ],
+                "null_mx": false,
+                "implicit": false,
+                "starttls": "skipped"
+            },
+            "mta_sts": {
+                "status": "not_set",
+                "summary": "No MTA-STS set up.",
+                "weight": 7,
+                "points": 0,
+                "txt": null,
+                "policy": null,
+                "policy_url": "https://mta-sts.kapsalon-voorbeeld.nl/.well-known/mta-sts.txt",
+                "error": null
+            },
+            "tls_rpt": {
+                "status": "not_set",
+                "summary": "No TLS-RPT set up.",
+                "record": null
+            },
+            "bimi": {
+                "status": "not_set",
+                "summary": "No BIMI set up.",
+                "weight": 3,
+                "points": 0,
+                "record": null,
+                "svg_url": null,
+                "vmc": false
+            },
+            "dnssec": {
+                "status": "ok",
+                "summary": "DNSSEC is on: DS record present at the parent.",
+                "weight": 5,
+                "points": 5,
+                "enabled": true,
+                "ds": [
+                    "40871 13 2 9A3F1C5B7E0D42A68B1C93E5F70A2D4C86B1E3F5A7C9D0B2E4F60813A5C7E9B1"
+                ],
+                "nameservers": [
+                    "ns0.transip.net",
+                    "ns1.transip.nl",
+                    "ns2.transip.eu"
+                ]
+            }
+        },
+        "findings": [
+            {
+                "id": "f1",
+                "check": "dmarc",
+                "code": "dmarc_missing",
+                "severity": "critical",
+                "is_minor": false,
+                "title": "DMARC is missing",
+                "explanation": "There is no TXT record at _dmarc.kapsalon-voorbeeld.nl and the domain is itself the organisational domain, so there is no fallback either. Recipients have no policy for mail that fails SPF or DKIM.",
+                "explanation_customer": "Without DMARC, recipients can't reject forged mail. Anyone can send mail that looks like it comes from your address.",
+                "advice": "Sort out SPF and switch on DKIM first. Then publish a DMARC record with p=none and a rua address, review the reports for 2 to 4 weeks, then move to p=quarantine and finally to p=reject.",
+                "advice_customer": "We first set up DMARC in a watch-only mode. After a few weeks we switch it on, so forged mail is actually stopped.",
+                "suggested_record": {
+                    "host": "_dmarc",
+                    "type": "TXT",
+                    "value": "v=DMARC1; p=none; rua=mailto:dmarc@kapsalon-voorbeeld.nl"
+                },
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f2",
+                "check": "spf",
+                "code": "spf_multiple_records",
+                "severity": "critical",
+                "is_minor": false,
+                "title": "Two SPF records: invalid (permerror)",
+                "explanation": "There are two TXT records starting with v=spf1. Under RFC 7208 that is a permerror: recipients then ignore both. The second record (Microsoft 365) is left over from the previous mail provider.",
+                "explanation_customer": "Two SPF settings sit side by side, so recipients ignore both. One of them is left over from your previous mail provider.",
+                "advice": "Remove the record with include:spf.protection.outlook.com and keep one record with only the services that still send mail. First check that nothing is still sent through Microsoft 365.",
+                "advice_customer": "We remove the old record and leave one correct SPF setting. Beforehand we check that nothing is still sending mail through the old provider.",
+                "suggested_record": {
+                    "host": "@",
+                    "type": "TXT",
+                    "value": "v=spf1 include:_spf.transip.email ~all"
+                },
+                "current_record": "v=spf1 include:_spf.transip.email ~all\nv=spf1 include:spf.protection.outlook.com -all",
+                "source": "v=spf1 include:_spf.transip.email ~all\nv=spf1 include:spf.protection.outlook.com -all"
+            },
+            {
+                "id": "f3",
+                "check": "dkim",
+                "code": "dkim_not_found",
+                "severity": "warning",
+                "is_minor": false,
+                "title": "DKIM not found",
+                "explanation": "None of the 29 common selectors (including transip-a, transip-b and transip-c, derived from the MX) answered. DKIM can still exist under a selector we don't know, so this means \"not found\", not \"absent\".",
+                "explanation_customer": "We couldn't find the digital signature on your mail. Your mail provider may use a name we don't know.",
+                "advice": "Check in the TransIP panel (Email, DKIM) whether DKIM is switched on and add the CNAME records. Do you already know the selector? Add it to the scan and scan again.",
+                "advice_customer": "We check with your mail provider whether the signature is switched on and switch it on if needed.",
+                "suggested_record": {
+                    "host": "transip-a._domainkey",
+                    "type": "CNAME",
+                    "value": "transip-a._domainkey.transip.email"
+                },
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f4",
+                "check": "mta_sts",
+                "code": "mta_sts_missing",
+                "severity": "info",
+                "is_minor": false,
+                "title": "MTA-STS not set up",
+                "explanation": "There is no _mta-sts TXT record. Without MTA-STS an attacker can force the encryption of incoming mail to fall back to unencrypted.",
+                "explanation_customer": "Incoming mail is not guaranteed to be delivered encrypted at the moment. This is an extra layer of protection, not a necessity.",
+                "advice": "Optional, after DMARC: publish an MTA-STS policy in testing mode and switch on TLS-RPT to see whether any mail fails.",
+                "advice_customer": "Can follow later as an extra step, after the main points above.",
+                "suggested_record": {
+                    "host": "_mta-sts",
+                    "type": "TXT",
+                    "value": "v=STSv1; id=20261218000000"
+                },
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f5",
+                "check": "bimi",
+                "code": "bimi_missing",
+                "severity": "info",
+                "is_minor": true,
+                "title": "BIMI not set up",
+                "explanation": "No default._bimi TXT record. BIMI is optional and requires DMARC on quarantine or reject.",
+                "explanation_customer": "This shows your logo next to your mail for recipients. Branding only, not security.",
+                "advice": "Only worthwhile once DMARC is on quarantine or reject.",
+                "advice_customer": "Possibly later, once everything above is in order.",
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f6",
+                "check": "tls_rpt",
+                "code": "tls_rpt_missing",
+                "severity": "info",
+                "is_minor": true,
+                "title": "TLS-RPT not set up",
+                "explanation": "No _smtp._tls TXT record. TLS-RPT is only useful together with MTA-STS.",
+                "explanation_customer": "This sends you a notice when encrypted delivery fails. Only useful after MTA-STS.",
+                "advice": "Add the record when MTA-STS goes into testing mode.",
+                "advice_customer": "Follows automatically when MTA-STS is switched on.",
+                "suggested_record": {
+                    "host": "_smtp._tls",
+                    "type": "TXT",
+                    "value": "v=TLSRPTv1; rua=mailto:tls-rapporten@kapsalon-voorbeeld.nl"
+                },
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f7",
+                "check": "mx",
+                "code": "mx_ok",
+                "severity": "ok",
+                "is_minor": false,
+                "title": "Mail is delivered to TransIP",
+                "explanation": "Three MX records (mx0 through mx2.transip.email), all at TransIP.",
+                "explanation_customer": "Your incoming mail goes through TransIP.",
+                "advice": null,
+                "advice_customer": null,
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f8",
+                "check": "dnssec",
+                "code": "dnssec_ok",
+                "severity": "ok",
+                "is_minor": false,
+                "title": "DNSSEC is on",
+                "explanation": "DS record present at the parent, TransIP nameservers.",
+                "explanation_customer": "Your DNS data is signed, so it can't be changed without anyone noticing.",
+                "advice": null,
+                "advice_customer": null,
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            }
+        ],
+        "senders": [
+            {
+                "service_key": "transip",
+                "name": "TransIP",
+                "via": "mx",
+                "include": "_spf.transip.email",
+                "known": true
+            },
+            {
+                "service_key": "m365",
+                "name": "Microsoft 365",
+                "via": "spf_include",
+                "include": "spf.protection.outlook.com",
+                "known": true
+            }
+        ],
+        "checklist": [
+            {
+                "id": "c1",
+                "label": "MX is correct at TransIP: change nothing",
+                "done": true
+            },
+            {
+                "id": "c2",
+                "label": "Clean up the duplicate SPF record: keep one record",
+                "done": false
+            },
+            {
+                "id": "c3",
+                "label": "Find out who else sends mail for the domain (invoicing software, newsletter, website)",
+                "done": false
+            },
+            {
+                "id": "c4",
+                "label": "Switch on DKIM at TransIP and add the CNAME records",
+                "done": false
+            },
+            {
+                "id": "c5",
+                "label": "Add DMARC with p=none and a rua address",
+                "done": false
+            },
+            {
+                "id": "c6",
+                "label": "After 2 to 4 weeks, review the DMARC reports and move to p=quarantine",
+                "done": false
+            },
+            {
+                "id": "c7",
+                "label": "Keep DNSSEC on if the DNS is ever moved",
+                "done": true
+            }
+        ]
+    },
+    "history": [
+        {
+            "id": "s1",
+            "scanned_at": "2026-12-18T20:09:00+01:00",
+            "score": 1.8,
+            "verdict": "vulnerable",
+            "statuses": {
+                "spf": "critical",
+                "dmarc": "critical",
+                "dkim": "not_found",
+                "mx": "ok",
+                "mta_sts": "not_set",
+                "tls_rpt": "not_set",
+                "bimi": "not_set",
+                "dnssec": "ok"
+            },
+            "changes": [
+                "First scan"
+            ]
+        }
+    ]
+}

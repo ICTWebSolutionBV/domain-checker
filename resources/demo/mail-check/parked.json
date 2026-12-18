@@ -1,0 +1,262 @@
+{
+    "scan": {
+        "domain": "oude-merknaam-voorbeeld.nl",
+        "org_domain": "oude-merknaam-voorbeeld.nl",
+        "scanned_at": "2026-12-18T20:16:00+01:00",
+        "duration_ms": 1180,
+        "score": 7.3,
+        "verdict": "attention",
+        "is_parked": true,
+        "verdict_sentence": "Dit domein mailt niet, maar is nog niet afgesloten: vervalste mail van @oude-merknaam-voorbeeld.nl wordt niet geweigerd.",
+        "counts": {
+            "critical": 0,
+            "warning": 2,
+            "info": 1,
+            "ok": 2
+        },
+        "minor_count": 0,
+        "mail_provider": {
+            "key": "none",
+            "name": "Geen (domein mailt niet)"
+        },
+        "dns_provider": {
+            "key": "antagonist",
+            "name": "Antagonist"
+        },
+        "registrar": "Antagonist B.V.",
+        "checks": {
+            "spf": {
+                "status": "ok",
+                "summary": "v=spf1 -all: het domein verklaart dat er geen mail mag komen. Dat is hier juist.",
+                "weight": 25,
+                "points": 25,
+                "records": [
+                    "v=spf1 -all"
+                ],
+                "all": "-all",
+                "lookups": 0,
+                "lookup_limit": 10,
+                "void_lookups": 0,
+                "tree": []
+            },
+            "dmarc": {
+                "status": "warning",
+                "summary": "Geen DMARC-record. Voor een domein dat niet mailt hoort p=reject.",
+                "weight": 35,
+                "points": 17.5,
+                "record": null,
+                "host": "_dmarc.oude-merknaam-voorbeeld.nl",
+                "via_org_domain": false,
+                "cname_chain": [],
+                "tags": []
+            },
+            "dkim": {
+                "status": "not_set",
+                "summary": "Niet van toepassing: dit domein mailt niet.",
+                "weight": 0,
+                "points": 0,
+                "tried": 0,
+                "selectors": []
+            },
+            "mx": {
+                "status": "warning",
+                "summary": "Geen MX-record, wel een A-record. Zet een null MX (0 .) zodat duidelijk is dat er geen mail komt.",
+                "records": [],
+                "null_mx": false,
+                "implicit": true,
+                "a_records": [
+                    "203.0.113.40"
+                ],
+                "starttls": "skipped"
+            },
+            "mta_sts": {
+                "status": "not_set",
+                "summary": "Niet van toepassing: dit domein mailt niet.",
+                "weight": 0,
+                "points": 0,
+                "txt": null,
+                "policy": null,
+                "policy_url": "https://mta-sts.oude-merknaam-voorbeeld.nl/.well-known/mta-sts.txt",
+                "error": null
+            },
+            "tls_rpt": {
+                "status": "not_set",
+                "summary": "Niet van toepassing: dit domein mailt niet.",
+                "record": null
+            },
+            "bimi": {
+                "status": "not_set",
+                "summary": "Niet van toepassing: dit domein mailt niet.",
+                "weight": 0,
+                "points": 0,
+                "record": null,
+                "svg_url": null,
+                "vmc": false
+            },
+            "dnssec": {
+                "status": "ok",
+                "summary": "DNSSEC is aan: DS-record aanwezig bij de parent.",
+                "weight": 5,
+                "points": 5,
+                "enabled": true,
+                "ds": [
+                    "51207 13 2 7D2E4B9A1C60F385E7A4D91B2C0386F5A14E7B93D2C8056F1A4E9B7C3D50826F"
+                ],
+                "nameservers": [
+                    "ns1.antagonist.nl",
+                    "ns2.antagonist.net",
+                    "ns3.antagonist.eu"
+                ]
+            }
+        },
+        "findings": [
+            {
+                "id": "f1",
+                "check": "dmarc",
+                "code": "dmarc_missing_parked",
+                "severity": "warning",
+                "is_minor": false,
+                "title": "DMARC ontbreekt op een domein dat niet mailt",
+                "explanation": "Op _dmarc.oude-merknaam-voorbeeld.nl staat geen record. Ons beleid voor domeinen die niet mailen is p=reject, zodat vervalste mail van dit domein altijd wordt geweigerd.",
+                "explanation_customer": "Dit domein wordt niet gebruikt voor mail, maar iemand kan er nog wel vervalste mail mee versturen. Eén instelling sluit dat af.",
+                "advice": "Plaats het DMARC-record met p=reject. Er is geen monitorfase nodig, want er gaat geen legitieme mail van dit domein af.",
+                "advice_customer": "Wij sluiten het domein af voor misbruik met één extra instelling.",
+                "suggested_record": {
+                    "host": "_dmarc",
+                    "type": "TXT",
+                    "value": "v=DMARC1; p=reject;"
+                },
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f2",
+                "check": "mx",
+                "code": "mx_null_missing",
+                "severity": "warning",
+                "is_minor": false,
+                "title": "Null MX ontbreekt",
+                "explanation": "Er is geen MX-record, maar wel een A-record (203.0.113.40). Afzenders vallen dan terug op dat adres (impliciete MX) en proberen daar mail af te leveren.",
+                "explanation_customer": "Het is niet duidelijk aangegeven dat dit domein geen mail ontvangt. Afzenders blijven daardoor proberen mail af te leveren.",
+                "advice": "Plaats een null MX (prioriteit 0, doel \".\") om aan te geven dat dit domein geen mail ontvangt.",
+                "advice_customer": "Wij geven aan dat dit domein geen mail ontvangt, zodat afzenders er niet op blijven wachten.",
+                "suggested_record": {
+                    "host": "@",
+                    "type": "MX",
+                    "value": "0 ."
+                },
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f3",
+                "check": "mx",
+                "code": "parked_detected",
+                "severity": "info",
+                "is_minor": false,
+                "title": "Dit domein mailt niet",
+                "explanation": "Geen MX-records en geen diensten in SPF: het domein wordt beoordeeld als parked. De verwachte configuratie is SPF v=spf1 -all, DMARC p=reject en een null MX.",
+                "explanation_customer": "Dit domein wordt niet gebruikt voor e-mail. Daarom beoordelen we het volgens ons beleid voor domeinen die niet mailen.",
+                "advice": "Zorg dat alle drie de instellingen aanwezig zijn: SPF v=spf1 -all (staat al), DMARC p=reject en een null MX.",
+                "advice_customer": "Wij zetten de ontbrekende instellingen, zodat het domein volledig is afgesloten.",
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f4",
+                "check": "spf",
+                "code": "spf_parked_ok",
+                "severity": "ok",
+                "is_minor": false,
+                "title": "SPF staat op -all",
+                "explanation": "v=spf1 -all: er mag niemand namens dit domein mailen.",
+                "explanation_customer": "Niemand mag namens dit domein mailen.",
+                "advice": null,
+                "advice_customer": null,
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            },
+            {
+                "id": "f5",
+                "check": "dnssec",
+                "code": "dnssec_ok",
+                "severity": "ok",
+                "is_minor": false,
+                "title": "DNSSEC staat aan",
+                "explanation": "DS-record aanwezig bij de parent.",
+                "explanation_customer": "Uw DNS-gegevens zijn ondertekend.",
+                "advice": null,
+                "advice_customer": null,
+                "suggested_record": null,
+                "current_record": null,
+                "source": null
+            }
+        ],
+        "senders": [],
+        "checklist": [
+            {
+                "id": "c1",
+                "label": "SPF v=spf1 -all staat er al",
+                "done": true
+            },
+            {
+                "id": "c2",
+                "label": "Null MX (0 .) toevoegen",
+                "done": false
+            },
+            {
+                "id": "c3",
+                "label": "DMARC p=reject toevoegen",
+                "done": false
+            },
+            {
+                "id": "c4",
+                "label": "Besluiten of het domein behouden, doorverwezen of opgezegd wordt",
+                "done": false
+            }
+        ]
+    },
+    "history": [
+        {
+            "id": "s1",
+            "scanned_at": "2026-11-30T16:40:00+01:00",
+            "score": 5,
+            "verdict": "attention",
+            "statuses": {
+                "spf": "warning",
+                "dmarc": "warning",
+                "dkim": "not_set",
+                "mx": "warning",
+                "mta_sts": "not_set",
+                "tls_rpt": "not_set",
+                "bimi": "not_set",
+                "dnssec": "warning"
+            },
+            "changes": [
+                "Eerste scan"
+            ]
+        },
+        {
+            "id": "s2",
+            "scanned_at": "2026-12-18T20:16:00+01:00",
+            "score": 7.3,
+            "verdict": "attention",
+            "statuses": {
+                "spf": "ok",
+                "dmarc": "warning",
+                "dkim": "not_set",
+                "mx": "warning",
+                "mta_sts": "not_set",
+                "tls_rpt": "not_set",
+                "bimi": "not_set",
+                "dnssec": "ok"
+            },
+            "changes": [
+                "SPF v=spf1 -all geplaatst",
+                "DNSSEC aangezet"
+            ]
+        }
+    ]
+}

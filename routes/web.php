@@ -11,6 +11,7 @@ use App\Http\Controllers\DomainCheckController;
 use App\Http\Controllers\Http3CheckController;
 use App\Http\Controllers\InviteController;
 use App\Http\Controllers\IpLookupController;
+use App\Http\Controllers\MailCheckDemoController;
 use App\Http\Controllers\MyIpController;
 use App\Http\Controllers\RedirectCheckController;
 use App\Http\Controllers\Settings\SettingsController;
@@ -70,6 +71,11 @@ Route::post('/redirect/check', [RedirectCheckController::class, 'check'])->middl
 // Bulk DNS lookup
 Route::get('/dns', [BulkDnsController::class, 'index'])->name('dns-bulk');
 Route::post('/dns/lookup', [BulkDnsController::class, 'lookup'])->middleware('throttle:dns-bulk')->name('dns-bulk.lookup');
+
+// Mail-security design variants with fixture data (no DNS involved), local only.
+if (app()->environment('local')) {
+    Route::get('/mail-check/voorbeeld/{variant?}', [MailCheckDemoController::class, 'show'])->name('mail-check.demo');
+}
 
 // Authenticated routes
 Route::middleware('auth')->group(function () {
