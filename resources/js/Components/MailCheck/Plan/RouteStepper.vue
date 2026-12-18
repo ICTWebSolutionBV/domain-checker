@@ -24,7 +24,8 @@ const steps = computed(() =>
 )
 const anyPending = computed(() => steps.value.some((s) => s.pending))
 const current = computed(() => steps.value[route.value.current] ?? null)
-const extras = computed(() => (props.scan.is_parked ? [] : EXTRA_CHECKS))
+// A scan with only some checks (phase 1) has no optional extras to show yet.
+const extras = computed(() => (props.scan.is_parked ? [] : EXTRA_CHECKS.filter((key) => props.scan.checks[key])))
 
 const circle = (s) => {
     if (s.pending) return 'border-hairline bg-surface text-gray-400'

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\MailCheck\Dns\DohResolver;
+use App\Services\MailCheck\Dns\Resolver;
 use App\Support\VisitorIp;
 use Closure;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -14,7 +16,11 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void {}
+    public function register(): void
+    {
+        // Not a singleton: each scan gets its own resolver and so its own answer cache.
+        $this->app->bind(Resolver::class, DohResolver::class);
+    }
 
     public function boot(): void
     {
@@ -42,6 +48,13 @@ class AppServiceProvider extends ServiceProvider
             return $request->user()
                 ? Limit::perMinute(30)->by($request->user()->id)
                 : Limit::perHour(60)->by($request->ip());
+        });
+
+        // One scan is roughly 40 DNS-over-HTTPS lookups (SPF recursion, ~30 DKIM selectors).
+        RateLimiter::for('mail-check', function (Request $request) {
+            return $request->user()
+                ? Limit::perMinute(30)->by($request->user()->id)
+                : Limit::perHour(30)->by($request->ip());
         });
 
         RateLimiter::for('dns-bulk', function (Request $request) {

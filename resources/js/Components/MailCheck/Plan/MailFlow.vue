@@ -8,23 +8,40 @@ import { t } from '@/composables/useMailCheckI18n'
 const props = defineProps({
     scan: { type: Object, required: true },
     mode: { type: String, required: true },
+    // The "add to knowledge table" link is a design-demo affordance; the live page turns it off.
+    showAdd: { type: Boolean, default: true },
 })
 
-const rows = computed(() => [
-    { icon: Mail, label: 'Mail', value: props.scan.mail_provider.name, key: props.scan.mail_provider.key },
-    { icon: Server, label: 'DNS', value: props.scan.dns_provider.name, key: props.scan.dns_provider.key },
-    {
-        icon: Fingerprint,
-        label: 'DNSSEC',
-        value: props.scan.checks.dnssec.enabled ? t('Aan', 'On') : t('Uit', 'Off'),
-        tone: props.scan.checks.dnssec.enabled
-            ? 'text-emerald-700 dark:text-emerald-300'
-            : 'text-amber-700 dark:text-amber-300',
-    },
-    { icon: Building2, label: 'Registrar', value: props.scan.registrar },
-])
+const rows = computed(() => {
+    const { mail_provider, dns_provider, checks, registrar } = props.scan
+    return [
+        mail_provider && {
+            icon: Mail,
+            label: 'Mail',
+            value: mail_provider.name,
+            key: mail_provider.key,
+            src: mail_provider,
+        },
+        dns_provider && { icon: Server, label: 'DNS', value: dns_provider.name, key: dns_provider.key },
+        checks.dnssec && {
+            icon: Fingerprint,
+            label: 'DNSSEC',
+            value: checks.dnssec.enabled ? t('Aan', 'On') : t('Uit', 'Off'),
+            tone: checks.dnssec.enabled
+                ? 'text-emerald-700 dark:text-emerald-300'
+                : 'text-amber-700 dark:text-amber-300',
+        },
+        registrar && { icon: Building2, label: 'Registrar', value: registrar },
+    ].filter(Boolean)
+})
 
 const via = { mx: 'via MX', spf_include: 'via SPF', dkim: 'via DKIM' }
+
+// The scan carries name, initials and colour from the server's knowledge table; the local map only covers demo fixtures.
+const badge = (key, src) => ({
+    color: src?.color ?? serviceFor(key).color,
+    initials: src?.initials ?? serviceFor(key).initials,
+})
 </script>
 
 <template>
@@ -32,7 +49,7 @@ const via = { mx: 'via MX', spf_include: 'via SPF', dkim: 'via DKIM' }
         <h2 id="vd-flow-title" class="ui-section-title mb-3">
             {{ t('Waar loopt de mail?', 'Where does the mail go?') }}
         </h2>
-        <dl class="space-y-2.5">
+        <dl v-if="rows.length" class="space-y-2.5">
             <div v-for="row in rows" :key="row.label" class="flex items-center gap-3 text-sm">
                 <dt class="flex items-center gap-2 w-24 shrink-0 text-gray-500 dark:text-gray-400">
                     <component :is="row.icon" class="w-4 h-4" aria-hidden="true" />
@@ -47,16 +64,16 @@ const via = { mx: 'via MX', spf_include: 'via SPF', dkim: 'via DKIM' }
                     <span
                         v-if="row.key && row.key !== 'none'"
                         class="inline-flex h-5 min-w-5 px-1 items-center justify-center rounded text-[9px] font-bold text-white"
-                        :style="{ backgroundColor: serviceFor(row.key).color }"
+                        :style="{ backgroundColor: badge(row.key, row.src).color }"
                         aria-hidden="true"
-                        >{{ serviceFor(row.key).initials }}</span
+                        >{{ badge(row.key, row.src).initials }}</span
                     >
                     <span class="truncate">{{ row.value }}</span>
                 </dd>
             </div>
         </dl>
 
-        <h2 class="ui-section-title mt-5 mb-3">
+        <h2 :class="['ui-section-title mb-3', rows.length && 'mt-5']">
             {{ t('Wie mailt namens dit domein?', 'Who sends mail for this domain?') }}
         </h2>
         <p v-if="!scan.senders.length" class="text-sm text-gray-600 dark:text-gray-300">
@@ -74,9 +91,9 @@ const via = { mx: 'via MX', spf_include: 'via SPF', dkim: 'via DKIM' }
                 <span class="inline-flex items-center gap-2">
                     <span
                         class="inline-flex h-5 min-w-5 px-1 items-center justify-center rounded text-[9px] font-bold text-white"
-                        :style="{ backgroundColor: serviceFor(s.service_key).color }"
+                        :style="{ backgroundColor: badge(s.service_key, s).color }"
                         aria-hidden="true"
-                        >{{ serviceFor(s.service_key).initials }}</span
+                        >{{ badge(s.service_key, s).initials }}</span
                     >
                     <span :class="!s.known && 'font-mono text-[11px]'">{{ s.known ? s.name : s.include }}</span>
                     <span class="text-[10px] text-gray-500 dark:text-gray-400">{{
@@ -84,7 +101,7 @@ const via = { mx: 'via MX', spf_include: 'via SPF', dkim: 'via DKIM' }
                     }}</span>
                 </span>
                 <a
-                    v-if="!s.known && mode === 'technisch'"
+                    v-if="showAdd && !s.known && mode === 'technisch'"
                     href="#"
                     class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
                     @click.prevent

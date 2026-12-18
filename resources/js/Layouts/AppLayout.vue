@@ -113,7 +113,7 @@ onUnmounted(() => {
                     <NavLink route-name="dns-bulk" label="DNS">
                         <Globe2 class="w-4 h-4" />
                     </NavLink>
-                    <NavLink v-if="route().has('mail-check.demo')" route-name="mail-check.demo" label="Mail">
+                    <NavLink route-name="mail-check" label="Mail">
                         <MailCheck class="w-4 h-4" />
                     </NavLink>
                     <Link
@@ -284,9 +284,8 @@ onUnmounted(() => {
                         Bulk DNS Lookup
                     </Link>
                     <Link
-                        v-if="route().has('mail-check.demo')"
-                        :href="route('mail-check.demo')"
-                        :aria-current="isCurrent('mail-check.demo') ? 'page' : undefined"
+                        :href="route('mail-check')"
+                        :aria-current="isCurrent('mail-check') ? 'page' : undefined"
                         class="flex items-center gap-3.5 px-4 py-3.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors active:scale-[0.98]"
                     >
                         <MailCheck class="w-5 h-5 text-indigo-500 shrink-0" />

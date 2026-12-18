@@ -11,12 +11,25 @@ const props = defineProps({
     scan: { type: Object, required: true },
     mode: { type: String, required: true },
     isDone: { type: Function, required: true },
+    // Which checks to list (default: all eight); the live page passes the ones it runs.
+    keys: { type: Array, default: null },
+    // Custom DKIM selectors of a live scan. null = demo page, where "own selector" is a simulated probe.
+    selectors: { type: Array, default: null },
 })
+
+// Names come from the server's knowledge table via the scan; the local map only covers demo fixtures.
+const serviceName = (key) =>
+    props.scan.senders?.find((s) => s.service_key === key)?.name ??
+    (props.scan.mail_provider?.key === key ? props.scan.mail_provider.name : serviceFor(key).name)
+const emit = defineEmits(['add-selector', 'remove-selector'])
+
+const shown = computed(() => (props.keys ? checks.filter((x) => props.keys.includes(x.key)) : checks))
+const live = computed(() => props.selectors !== null)
 
 const tech = computed(() => props.mode === 'technisch')
 const c = computed(() => props.scan.checks)
 const { copy, copied } = useClipboard()
-const notApplicable = (key) => c.value[key].summary.match(/^(Niet van toepassing|Not applicable)/)
+const notApplicable = (key) => c.value[key]?.summary?.match(/^(Niet van toepassing|Not applicable)/)
 
 // SPF lookup tree, flattened with depth so it renders without a recursive component.
 const showTree = ref(true)
@@ -27,19 +40,19 @@ const spfRows = computed(() => {
             out.push({ ...n, depth })
             walk(n.children ?? [], depth + 1)
         })
-    walk(c.value.spf.tree ?? [], 0)
+    walk(c.value.spf?.tree ?? [], 0)
     return out
 })
-const lookupPct = computed(() => Math.min((c.value.spf.lookups / c.value.spf.lookup_limit) * 100, 100))
+const lookupPct = computed(() => Math.min(((c.value.spf?.lookups ?? 0) / (c.value.spf?.lookup_limit ?? 10)) * 100, 100))
 const lookupBar = computed(() => {
-    const n = c.value.spf.lookups
-    if (n > c.value.spf.lookup_limit) return 'bg-red-500'
+    const n = c.value.spf?.lookups ?? 0
+    if (n > (c.value.spf?.lookup_limit ?? 10)) return 'bg-red-500'
     if (n >= 9) return 'bg-amber-500'
     return 'bg-emerald-500'
 })
 
 // DKIM: found selectors first, the full tried list on request, plus a demo "own selector" probe.
-const dkimFound = computed(() => (c.value.dkim.selectors ?? []).filter((s) => s.found))
+const dkimFound = computed(() => (c.value.dkim?.selectors ?? []).filter((s) => s.found))
 const showTried = ref(false)
 const customSelector = ref('')
 const probing = ref(false)
@@ -55,6 +68,11 @@ watch(
 function probe() {
     const name = customSelector.value.trim().toLowerCase()
     if (!name || probing.value) return
+    if (live.value) {
+        emit('add-selector', name)
+        customSelector.value = ''
+        return
+    }
     probing.value = true
     setTimeout(() => {
         const hit = (c.value.dkim.selectors ?? []).find((s) => s.selector === name && s.found)
@@ -64,7 +82,13 @@ function probe() {
     }, 800)
 }
 
-const via = (s) => ({ mx: 'via MX', spf: 'via SPF', list: t('standaardlijst', 'default list') })[s]
+const via = (s) =>
+    ({
+        mx: 'via MX',
+        spf: 'via SPF',
+        list: t('standaardlijst', 'default list'),
+        custom: t('eigen selector', 'custom selector'),
+    })[s] ?? s
 </script>
 
 <template>
@@ -85,7 +109,7 @@ const via = (s) => ({ mx: 'via MX', spf: 'via SPF', list: t('standaardlijst', 'd
 
         <div class="space-y-3">
             <article
-                v-for="check in checks"
+                v-for="check in shown"
                 :id="`vd-${check.key}`"
                 :key="check.key"
                 class="ui-card p-4 sm:p-5 scroll-mt-20"
@@ -101,7 +125,7 @@ const via = (s) => ({ mx: 'via MX', spf: 'via SPF', list: t('standaardlijst', 'd
                         <span class="font-normal text-gray-500 dark:text-gray-400">· {{ check.title }}</span>
                     </h3>
                     <StatusBadge
-                        :status="c[check.key].status"
+                        :status="c[check.key]?.status"
                         :scanning="!isDone(check.key)"
                         :label="notApplicable(check.key) ? t('Niet van toepassing', 'Not applicable') : null"
                         class="ml-auto"
@@ -111,15 +135,18 @@ const via = (s) => ({ mx: 'via MX', spf: 'via SPF', list: t('standaardlijst', 'd
                     {{ c[check.key].summary }}
                 </p>
 
-                <div v-if="tech && isDone(check.key) && !notApplicable(check.key)" class="mt-3 space-y-3 text-sm">
+                <div
+                    v-if="tech && isDone(check.key) && !notApplicable(check.key) && c[check.key].status !== 'error'"
+                    class="mt-3 space-y-3 text-sm"
+                >
                     <!-- SPF -->
                     <template v-if="check.key === 'spf'">
                         <div
-                            v-for="(r, i) in c.spf.records"
+                            v-for="(r, i) in c.spf.records ?? []"
                             :key="i"
                             class="ui-panel-muted flex items-start gap-2 px-3 py-2 font-mono text-xs"
                         >
-                            <span v-if="c.spf.records.length > 1" class="ui-chip py-0 text-[10px] shrink-0"
+                            <span v-if="c.spf.records?.length > 1" class="ui-chip py-0 text-[10px] shrink-0"
                                 >{{ t('record', 'record') }} {{ i + 1 }}</span
                             >
                             <span class="break-all flex-1 text-gray-800 dark:text-gray-100">{{ r }}</span>
@@ -133,27 +160,28 @@ const via = (s) => ({ mx: 'via MX', spf: 'via SPF', list: t('standaardlijst', 'd
                                 <Copy v-else class="w-3.5 h-3.5" />
                             </button>
                         </div>
-                        <div>
+                        <div v-if="c.spf.records?.length">
                             <div class="flex items-center justify-between text-xs mb-1">
                                 <span class="text-gray-600 dark:text-gray-300">{{
                                     t('DNS-lookups', 'DNS lookups')
                                 }}</span>
                                 <span class="font-semibold tabular-nums text-gray-900 dark:text-white"
-                                    >{{ c.spf.lookups }}/{{ c.spf.lookup_limit }}</span
+                                    >{{ c.spf.lookups ?? 0 }}/{{ c.spf.lookup_limit ?? 10 }}</span
                                 >
                             </div>
                             <div
                                 class="h-2 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden"
                                 role="progressbar"
-                                :aria-valuenow="c.spf.lookups"
+                                :aria-valuenow="c.spf.lookups ?? 0"
                                 aria-valuemin="0"
-                                :aria-valuemax="c.spf.lookup_limit"
+                                :aria-valuemax="c.spf.lookup_limit ?? 10"
                                 :aria-label="t('SPF-lookups', 'SPF lookups')"
                             >
                                 <div :class="['h-full rounded-full', lookupBar]" :style="{ width: `${lookupPct}%` }" />
                             </div>
                             <p class="ui-help mt-1">
-                                Void lookups: {{ c.spf.void_lookups }}/2 · {{ t('all-mechanisme', 'all mechanism') }}:
+                                Void lookups: {{ c.spf.void_lookups ?? 0 }}/2 ·
+                                {{ t('all-mechanisme', 'all mechanism') }}:
                                 <code class="font-mono">{{ c.spf.all ?? t('geen (ongeldig)', 'none (invalid)') }}</code>
                             </p>
                         </div>
@@ -186,9 +214,7 @@ const via = (s) => ({ mx: 'via MX', spf: 'via SPF', list: t('standaardlijst', 'd
                                         v-if="row.depth === 0"
                                         class="font-sans text-[11px] text-gray-500 dark:text-gray-400"
                                         >{{
-                                            row.service_key
-                                                ? serviceFor(row.service_key).name
-                                                : t('onbekend', 'unknown')
+                                            row.service_key ? serviceName(row.service_key) : t('onbekend', 'unknown')
                                         }}</span
                                     >
                                     <span
@@ -197,6 +223,24 @@ const via = (s) => ({ mx: 'via MX', spf: 'via SPF', list: t('standaardlijst', 'd
                                     >
                                 </li>
                             </ul>
+                        </div>
+                        <div v-if="c.spf.terms?.length" class="overflow-x-auto">
+                            <table class="w-full text-xs">
+                                <thead>
+                                    <tr class="text-left text-gray-500 dark:text-gray-400">
+                                        <th class="py-1.5 pr-3 font-medium">{{ t('Onderdeel', 'Term') }}</th>
+                                        <th class="py-1.5 font-medium">{{ t('Betekenis', 'Meaning') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-hairline border-t border-hairline">
+                                    <tr v-for="(tm, i) in c.spf.terms" :key="i">
+                                        <td class="py-1.5 pr-3 font-mono break-all text-gray-900 dark:text-white">
+                                            {{ tm.term }}
+                                        </td>
+                                        <td class="py-1.5 text-gray-600 dark:text-gray-300">{{ tm.explanation }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
                     </template>
 
@@ -211,7 +255,10 @@ const via = (s) => ({ mx: 'via MX', spf: 'via SPF', list: t('standaardlijst', 'd
                                 }}</template
                             >
                         </p>
-                        <p v-if="c.dmarc.cname_chain.length" class="font-mono text-xs text-gray-600 dark:text-gray-300">
+                        <p
+                            v-if="c.dmarc.cname_chain?.length"
+                            class="font-mono text-xs text-gray-600 dark:text-gray-300"
+                        >
                             {{ c.dmarc.cname_chain.join(' → ') }}
                         </p>
                         <p
@@ -223,7 +270,7 @@ const via = (s) => ({ mx: 'via MX', spf: 'via SPF', list: t('standaardlijst', 'd
                         <p v-else class="text-xs text-gray-500 dark:text-gray-400">
                             {{ t('Geen record.', 'No record.') }}
                         </p>
-                        <div v-if="c.dmarc.tags.length" class="overflow-x-auto">
+                        <div v-if="c.dmarc.tags?.length" class="overflow-x-auto">
                             <table class="w-full text-xs">
                                 <thead>
                                     <tr class="text-left text-gray-500 dark:text-gray-400">
@@ -252,8 +299,8 @@ const via = (s) => ({ mx: 'via MX', spf: 'via SPF', list: t('standaardlijst', 'd
                         <p class="text-xs text-gray-500 dark:text-gray-400">
                             {{
                                 t(
-                                    `${c.dkim.tried} selectors geprobeerd, ${dkimFound.length} gevonden.`,
-                                    `${c.dkim.tried} selectors tried, ${dkimFound.length} found.`,
+                                    `${c.dkim.tried ?? c.dkim.selectors?.length ?? 0} selectors geprobeerd, ${dkimFound.length} gevonden.`,
+                                    `${c.dkim.tried ?? c.dkim.selectors?.length ?? 0} selectors tried, ${dkimFound.length} found.`,
                                 )
                             }}
                         </p>
@@ -286,7 +333,7 @@ const via = (s) => ({ mx: 'via MX', spf: 'via SPF', list: t('standaardlijst', 'd
                                     >
                                 </div>
                                 <p
-                                    v-if="s.cname_chain.length"
+                                    v-if="s.cname_chain?.length"
                                     class="mt-1 font-mono text-[11px] break-all text-gray-600 dark:text-gray-300"
                                 >
                                     {{ s.cname_chain.join(' → ') }}
@@ -308,7 +355,7 @@ const via = (s) => ({ mx: 'via MX', spf: 'via SPF', list: t('standaardlijst', 'd
                             </button>
                             <ul v-if="showTried" class="mt-1 flex flex-wrap gap-1.5">
                                 <li
-                                    v-for="s in c.dkim.selectors"
+                                    v-for="s in c.dkim.selectors ?? []"
                                     :key="s.selector"
                                     :class="[
                                         'ui-chip py-0.5 font-mono text-[11px]',
@@ -338,9 +385,26 @@ const via = (s) => ({ mx: 'via MX', spf: 'via SPF', list: t('standaardlijst', 'd
                             <button type="submit" class="ui-btn ui-btn-secondary ui-btn-sm" :disabled="probing">
                                 <LoaderCircle v-if="probing" class="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                                 <Plus v-else class="w-3.5 h-3.5" aria-hidden="true" />
-                                {{ t('Zoeken', 'Look up') }}
+                                {{ live ? t('Toevoegen', 'Add') : t('Zoeken', 'Look up') }}
                             </button>
                         </form>
+                        <ul v-if="live && selectors.length" class="flex flex-wrap gap-1.5">
+                            <li
+                                v-for="sel in selectors"
+                                :key="sel"
+                                class="ui-chip py-0.5 gap-1.5 font-mono text-[11px]"
+                            >
+                                {{ sel }}
+                                <button
+                                    type="button"
+                                    class="font-sans text-gray-500 hover:text-gray-900 dark:hover:text-white"
+                                    :aria-label="t(`Selector ${sel} verwijderen`, `Remove selector ${sel}`)"
+                                    @click="emit('remove-selector', sel)"
+                                >
+                                    ×
+                                </button>
+                            </li>
+                        </ul>
                         <ul v-if="probes.length" class="space-y-1" aria-live="polite">
                             <li v-for="p in probes" :key="p.selector" class="flex items-center gap-2 text-xs">
                                 <span class="font-mono">{{ p.selector }}._domainkey.{{ scan.domain }}</span>
@@ -351,7 +415,7 @@ const via = (s) => ({ mx: 'via MX', spf: 'via SPF', list: t('standaardlijst', 'd
 
                     <!-- MX -->
                     <template v-else-if="check.key === 'mx'">
-                        <div v-if="c.mx.records.length" class="overflow-x-auto">
+                        <div v-if="c.mx.records?.length" class="overflow-x-auto">
                             <table class="w-full text-xs">
                                 <thead>
                                     <tr class="text-left text-gray-500 dark:text-gray-400">
@@ -366,9 +430,9 @@ const via = (s) => ({ mx: 'via MX', spf: 'via SPF', list: t('standaardlijst', 'd
                                         <td class="py-1.5 pr-3 tabular-nums">{{ r.priority }}</td>
                                         <td class="py-1.5 pr-3 font-mono break-all">{{ r.host }}</td>
                                         <td class="py-1.5 pr-3 font-mono text-gray-600 dark:text-gray-300">
-                                            {{ r.ips.join(', ') }}
+                                            {{ (r.ips ?? []).join(', ') }}
                                         </td>
-                                        <td class="py-1.5">{{ serviceFor(r.provider_key).name }}</td>
+                                        <td class="py-1.5">{{ serviceName(r.provider_key) }}</td>
                                     </tr>
                                 </tbody>
                             </table>

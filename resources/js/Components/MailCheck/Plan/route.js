@@ -140,7 +140,8 @@ export function stepsFor(scan) {
 
 export function stepState(step, scan) {
     const check = scan.checks[step.check]
-    if (check?.status === 'error') return 'error'
+    if (!check) return 'todo' // not reported yet (live scan)
+    if (check.status === 'error') return 'error'
     const policy = dmarcPolicy(scan)
 
     if (scan.is_parked) {
