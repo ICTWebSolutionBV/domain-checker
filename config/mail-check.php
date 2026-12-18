@@ -9,6 +9,7 @@
 return [
     // key => display data, the SPF include we suggest for it, and the DKIM selectors it publishes.
     'services' => [
+        'ictwebsolution' => ['name' => 'ICTWebSolution', 'initials' => 'IWS', 'color' => '#4f46e5', 'kind' => 'mail', 'include' => null, 'selectors' => []],
         'm365' => ['name' => 'Microsoft 365', 'initials' => 'M365', 'color' => '#0078d4', 'kind' => 'mail', 'include' => 'spf.protection.outlook.com', 'selectors' => ['selector1', 'selector2']],
         'google' => ['name' => 'Google Workspace', 'initials' => 'G', 'color' => '#4285f4', 'kind' => 'mail', 'include' => '_spf.google.com', 'selectors' => ['google']],
         'transip' => ['name' => 'TransIP', 'initials' => 'T', 'color' => '#0a5ad4', 'kind' => 'mail', 'include' => '_spf.transip.email', 'selectors' => ['transip-a', 'transip-b', 'transip-c']],
@@ -54,6 +55,10 @@ return [
 
     // SPF include target pattern => service key. Nested includes inherit the key of their parent.
     'spf_includes' => [
+        // ICTWebSolution's own mail platform.
+        'spf.mydomainprovider.com' => 'ictwebsolution',
+        '_spf.mijnspamfilter.nl' => 'ictwebsolution',
+        '_servers.webhostingcontroller.com' => 'ictwebsolution',
         'spf.protection.outlook.com' => 'm365',
         '_spf.google.com' => 'google',
         'servers.mcsv.net' => 'mailchimp',
@@ -96,6 +101,36 @@ return [
         '*.protonmail.ch' => 'proton',
         '*.messagingengine.com' => 'fastmail',
     ],
+
+    // Nameserver host pattern => DNS provider, drawn like the services.
+    'dns_providers' => [
+        '*.ns.cloudflare.com' => ['key' => 'cloudflare', 'name' => 'Cloudflare', 'initials' => 'CF', 'color' => '#f38020'],
+        'ns*.transip.*' => ['key' => 'transip', 'name' => 'TransIP', 'initials' => 'T', 'color' => '#0a5ad4'],
+        'ns*.antagonist.*' => ['key' => 'antagonist', 'name' => 'Antagonist', 'initials' => 'AN', 'color' => '#1b4f8f'],
+        '*.hostnet.nl' => ['key' => 'hostnet', 'name' => 'Hostnet', 'initials' => 'H', 'color' => '#00a3e0'],
+        '*.versio.*' => ['key' => 'versio', 'name' => 'Versio', 'initials' => 'V', 'color' => '#e4002b'],
+        '*.mijndomein.nl' => ['key' => 'mijndomein', 'name' => 'Mijndomein', 'initials' => 'MD', 'color' => '#ff6600'],
+        '*.openprovider.*' => ['key' => 'openprovider', 'name' => 'Openprovider', 'initials' => 'OP', 'color' => '#1f4b8f'],
+        'ns-*.awsdns-*' => ['key' => 'route53', 'name' => 'AWS Route 53', 'initials' => 'R53', 'color' => '#8c4fff'],
+        '*.azure-dns.*' => ['key' => 'azure', 'name' => 'Azure DNS', 'initials' => 'AZ', 'color' => '#0078d4'],
+        'ns-cloud-*.googledomains.com' => ['key' => 'gcloud', 'name' => 'Google Cloud DNS', 'initials' => 'GC', 'color' => '#4285f4'],
+        '*.domaincontrol.com' => ['key' => 'godaddy', 'name' => 'GoDaddy', 'initials' => 'GD', 'color' => '#1bdbdb'],
+        '*.hetzner.com' => ['key' => 'hetzner', 'name' => 'Hetzner', 'initials' => 'HZ', 'color' => '#d50c2d'],
+        '*.hetzner.de' => ['key' => 'hetzner', 'name' => 'Hetzner', 'initials' => 'HZ', 'color' => '#d50c2d'],
+        '*.second-ns.com' => ['key' => 'hetzner', 'name' => 'Hetzner', 'initials' => 'HZ', 'color' => '#d50c2d'],
+        '*.second-ns.de' => ['key' => 'hetzner', 'name' => 'Hetzner', 'initials' => 'HZ', 'color' => '#d50c2d'],
+        '*.strato.de' => ['key' => 'strato', 'name' => 'Strato', 'initials' => 'S', 'color' => '#f58220'],
+        '*.rzone.de' => ['key' => 'strato', 'name' => 'Strato', 'initials' => 'S', 'color' => '#f58220'],
+        '*.stratoserver.net' => ['key' => 'strato', 'name' => 'Strato', 'initials' => 'S', 'color' => '#f58220'],
+        '*.one.com' => ['key' => 'onecom', 'name' => 'one.com', 'initials' => '1', 'color' => '#76b82a'],
+        '*.vimexx.nl' => ['key' => 'vimexx', 'name' => 'Vimexx', 'initials' => 'VX', 'color' => '#00a0e3'],
+    ],
+
+    // Score weights (spec 4). MX and TLS-RPT carry no weight. A parked domain scores only SPF, DMARC and DNSSEC.
+    'weights' => ['dmarc' => 35, 'spf' => 25, 'dkim' => 25, 'mta_sts' => 7, 'dnssec' => 5, 'bimi' => 3],
+
+    // Seconds the registrar lookup (RDAP) may take before the scan goes on without it.
+    'registrar_timeout' => 2,
 
     // Selectors tried on every scan (spec 2.3), after the ones the MX and SPF services point to.
     'dkim_selectors' => [

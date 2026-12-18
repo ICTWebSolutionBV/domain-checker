@@ -59,6 +59,8 @@ export function useMailCheckScan() {
             const findings = sortFindings([...scan.value.findings.filter((f) => f.check !== ev.key), ...ev.findings])
             scan.value = {
                 ...scan.value,
+                // Every check event carries the parked decision, so a parked domain never shows the normal route.
+                is_parked: ev.is_parked ?? scan.value.is_parked,
                 checks: { ...scan.value.checks, [ev.key]: ev.check },
                 findings,
                 ...tally(findings),

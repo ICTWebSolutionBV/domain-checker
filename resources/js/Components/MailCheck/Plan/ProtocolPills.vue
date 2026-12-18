@@ -18,10 +18,10 @@ const notApplicable = (key) => /^(Niet van toepassing|Not applicable)/.test(prop
 
 <template>
     <nav
-        class="border-t border-hairline bg-surface-muted px-3 sm:px-5 py-2.5 overflow-x-auto"
+        class="border-t border-hairline bg-surface-muted px-3 sm:px-5 py-2.5"
         :aria-label="t('Protocollen', 'Protocols')"
     >
-        <ul class="flex gap-1.5 min-w-max lg:min-w-0 lg:flex-wrap">
+        <ul class="flex flex-wrap gap-1.5">
             <li v-for="ch in shown" :key="ch.key">
                 <a
                     :href="`#${anchorPrefix}-${ch.key}`"

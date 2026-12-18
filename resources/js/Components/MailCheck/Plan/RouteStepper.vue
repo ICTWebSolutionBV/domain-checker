@@ -24,8 +24,7 @@ const steps = computed(() =>
 )
 const anyPending = computed(() => steps.value.some((s) => s.pending))
 const current = computed(() => steps.value[route.value.current] ?? null)
-// A scan with only some checks (phase 1) has no optional extras to show yet.
-const extras = computed(() => (props.scan.is_parked ? [] : EXTRA_CHECKS.filter((key) => props.scan.checks[key])))
+const extras = computed(() => (props.scan.is_parked ? [] : EXTRA_CHECKS))
 
 const circle = (s) => {
     if (s.pending) return 'border-hairline bg-surface text-gray-400'
@@ -49,7 +48,7 @@ const circle = (s) => {
                 >
                     <template v-if="scan.is_parked">{{
                         t(
-                            'Dit domein mailt niet: zo sluit je het af',
+                            'Dit domein mailt niet: zo sluit u het af',
                             'This domain sends no mail: here is how to lock it down',
                         )
                     }}</template>
@@ -63,12 +62,13 @@ const circle = (s) => {
                 class="text-sm text-gray-600 dark:text-gray-300 flex items-center gap-1.5"
                 role="status"
             >
-                <template v-if="current">
-                    {{ t('Volgende stap:', 'Next step:') }}
+                <span v-if="current"
+                    >{{ t('Volgende stap:', 'Next step:') }}
                     <strong class="text-gray-900 dark:text-white">{{
                         mode === 'klant' ? current.customer : current.label
-                    }}</strong>
-                </template>
+                    }}</strong></span
+                >
+
                 <template v-else>
                     <Flag class="w-4 h-4 text-emerald-600" aria-hidden="true" />
                     <strong class="text-emerald-700 dark:text-emerald-300">{{
@@ -85,7 +85,7 @@ const circle = (s) => {
             <li
                 v-for="(s, i) in steps"
                 :key="s.key"
-                class="relative flex-1 min-w-[9.5rem] snap-start pr-3"
+                class="relative flex flex-1 min-w-[9.5rem] snap-start flex-col pr-3"
                 :aria-current="s.isCurrent ? 'step' : undefined"
             >
                 <div class="flex items-center">
@@ -128,7 +128,7 @@ const circle = (s) => {
                     {{ mode === 'klant' ? s.label : s.customer }}
                 </p>
                 <p v-if="s.wait" class="text-[11px] text-gray-500 dark:text-gray-400 italic mt-0.5">{{ s.wait }}</p>
-                <p class="mt-2">
+                <p class="mt-auto pt-2">
                     <span
                         v-if="s.isCurrent && !s.pending"
                         class="inline-flex items-center rounded-md bg-indigo-600 px-1.5 py-0.5 text-[11px] font-semibold text-white"
@@ -147,7 +147,7 @@ const circle = (s) => {
                 <li v-for="key in extras" :key="key" class="ui-chip gap-2 py-1.5">
                     <component :is="icons[checkMeta(key).icon]" class="w-3.5 h-3.5 text-gray-400" aria-hidden="true" />
                     {{ checkMeta(key).label }}
-                    <StatusBadge :status="scan.checks[key].status" :scanning="!isDone(key)" />
+                    <StatusBadge :status="scan.checks[key]?.status" :scanning="!isDone(key)" />
                 </li>
             </ul>
         </div>

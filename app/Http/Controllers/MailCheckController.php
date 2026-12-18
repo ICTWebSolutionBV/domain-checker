@@ -80,6 +80,6 @@ class MailCheckController extends Controller
 
     private static function lang(Request $request): string
     {
-        return $request->query('lang') === 'en' ? 'en' : 'nl';
+        return $request->query('lang') === 'nl' ? 'nl' : 'en';
     }
 }

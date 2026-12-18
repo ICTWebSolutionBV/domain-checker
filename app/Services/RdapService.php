@@ -95,6 +95,32 @@ class RdapService
     }
 
     /**
+     * The registrar's name from the registry's RDAP record (the entity with role "registrar"), or null when the
+     * TLD has no RDAP server, the server is slow or the record has no registrar. Never throws.
+     */
+    public function registrar(string $domain, int $timeout = 2): ?string
+    {
+        try {
+            $server = $this->tldRepository->findRdapServer((string) substr($domain, strrpos($domain, '.') + 1));
+            $response = $server ? Http::timeout($timeout)->connectTimeout($timeout)->acceptJson()->get("{$server}/domain/{$domain}") : null;
+        } catch (\Throwable) {
+            return null;
+        }
+
+        foreach ($response?->successful() ? (array) $response->json('entities', []) : [] as $entity) {
+            if (in_array('registrar', (array) ($entity['roles'] ?? []), true)) {
+                foreach ((array) ($entity['vcardArray'][1] ?? []) as $field) {
+                    if (($field[0] ?? null) === 'fn' && is_string($field[3] ?? null) && trim($field[3]) !== '') {
+                        return trim($field[3]);
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * 404 means the registry has no such object; 200 means it has. Anything else
      * (403, 429, a timeout, a transport error) is not an answer.
      */

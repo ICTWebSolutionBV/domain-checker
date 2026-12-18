@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Services\MailCheck\CheckResult;
 use App\Services\MailCheck\Dns\DnsAnswer;
 use App\Services\MailCheck\Dns\DnsStatus;
 use App\Services\MailCheck\Dns\Resolver;
+use App\Services\PublicNetworkGuard;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use RuntimeException;
 use Tests\Support\FakeResolver;
@@ -32,6 +35,9 @@ class MailCheckStreamTest extends TestCase
             ->cname('k2._domainkey.voorbeeld.nl', 'dkim2.mcsv.net')
             ->txt('dkim2.mcsv.net', "v=DKIM1; k=rsa; p=$key");
         $this->app->instance(Resolver::class, $this->dns);
+
+        // No real network: RDAP and IANA bootstrap answer nothing useful, so the registrar stays null.
+        Http::fake(['*' => Http::response('', 404)]);
     }
 
     public function test_invalid_domain_is_rejected_before_streaming(): void
@@ -52,17 +58,25 @@ class MailCheckStreamTest extends TestCase
         $this->assertContains('throttle:mail-check', Route::getRoutes()->getByName('mail-check.run')->middleware());
     }
 
-    public function test_stream_sends_start_four_checks_and_done(): void
+    public function test_stream_sends_start_eight_checks_and_done(): void
     {
         $events = $this->events('/mail/check?domain=https://www.Voorbeeld.nl/contact&lang=nl&selectors[]=eigen');
 
-        $this->assertSame(['start', 'check', 'check', 'check', 'check', 'done'], array_column($events, 'type'));
+        $this->assertSame(['start', ...array_fill(0, 8, 'check'), 'done'], array_column($events, 'type'));
         $this->assertSame('voorbeeld.nl', $events[0]['domain']);
-        $this->assertEqualsCanonicalizing(['mx', 'spf', 'dmarc', 'dkim'], array_column(array_slice($events, 1, 4), 'key'));
+        $this->assertSame(['mx', 'spf', 'dmarc', 'dkim', 'mta_sts', 'tls_rpt', 'bimi', 'dnssec'], array_column(array_slice($events, 1, 8), 'key'));
 
-        $scan = $events[5]['scan'];
-        $this->assertSame(['mx', 'spf', 'dmarc', 'dkim'], array_keys($scan['checks']));
-        $this->assertNull($scan['score']);
+        $this->assertSame(array_fill(0, 8, false), array_column(array_slice($events, 1, 8), 'is_parked'));
+        $scan = end($events)['scan'];
+        $this->assertSame(['spf', 'dmarc', 'dkim', 'mx', 'mta_sts', 'tls_rpt', 'bimi', 'dnssec'], array_keys($scan['checks']));
+        // SPF 25 + DMARC 17.5 (p=none) + DKIM 25 + MTA-STS 0 + BIMI 0 + DNSSEC 2.5 (off) = 70 of 100.
+        $this->assertSame(7.0, (float) $scan['score']);
+        $this->assertSame('attention', $scan['verdict']);
+        $this->assertFalse($scan['is_parked']);
+        $this->assertSame('Vervalste mail van @voorbeeld.nl wordt wel gesignaleerd, maar niet tegengehouden.', $scan['verdict_sentence']);
+        $this->assertNull($scan['registrar']);
+        $this->assertSame(['weight' => 35, 'points' => 17.5], array_intersect_key($scan['checks']['dmarc'], ['weight' => 1, 'points' => 1]));
+        $this->assertArrayNotHasKey('weight', $scan['checks']['mx']);
         $this->assertSame('m365', $scan['mail_provider']['key']);
         $this->assertSame('warning', $scan['checks']['dmarc']['status']);
         // Sorted worst first.
@@ -87,17 +101,97 @@ class MailCheckStreamTest extends TestCase
         $nl = $this->events('/mail/check?domain=voorbeeld.nl&lang=nl');
         $en = $this->events('/mail/check?domain=voorbeeld.nl&lang=en');
 
-        $this->assertSame('DMARC staat op p=none: alleen meekijken', collect($nl[5]['scan']['findings'])->firstWhere('code', 'dmarc_policy_none')['title']);
-        $this->assertSame('DMARC is set to p=none: monitoring only', collect($en[5]['scan']['findings'])->firstWhere('code', 'dmarc_policy_none')['title']);
+        $this->assertSame('DMARC staat op p=none: alleen meekijken', collect(end($nl)['scan']['findings'])->firstWhere('code', 'dmarc_policy_none')['title']);
+        $this->assertSame('DMARC is set to p=none: monitoring only', collect(end($en)['scan']['findings'])->firstWhere('code', 'dmarc_policy_none')['title']);
+    }
+
+    public function test_parked_domain_is_decided_before_mx_and_spf_are_sent(): void
+    {
+        $this->dns->add('geparkeerd.nl', 'MX', '0 .')->txt('geparkeerd.nl', 'v=spf1 -all')->txt('_dmarc.geparkeerd.nl', 'v=DMARC1; p=reject;')
+            ->add('geparkeerd.nl', 'NS', 'ns1.example.net');
+
+        $events = $this->events('/mail/check?domain=geparkeerd.nl');
+        $checks = array_slice($events, 1, 8);
+
+        $this->assertSame(['mx', 'spf', 'dmarc', 'dkim', 'mta_sts', 'tls_rpt', 'bimi', 'dnssec'], array_column($checks, 'key'));
+        $this->assertSame(array_fill(0, 8, true), array_column($checks, 'is_parked'));
+        $this->assertContains('parked_detected', array_column($checks[0]['findings'], 'code'));
+        $this->assertSame(['not_set', 0], [$checks[3]['check']['status'], $checks[3]['check']['weight']]);
+
+        $scan = end($events)['scan'];
+        $this->assertTrue($scan['is_parked']);
+        $this->assertSame('none', $scan['mail_provider']['key']);
+        // SPF 25 + DMARC 35 + DNSSEC 2.5 (off) of 65.
+        $this->assertSame(9.6, (float) $scan['score']);
+        $this->assertSame('example.net', $scan['dns_provider']['name']);
+    }
+
+    /** A check's status always matches its worst major finding, so strip, counts and findings agree. */
+    public function test_check_status_matches_its_worst_major_finding(): void
+    {
+        $this->dns->add('geparkeerd.nl', 'MX', '0 .')->txt('geparkeerd.nl', 'v=spf1 ~all')
+            ->txt('_mta-sts.voorbeeld.nl', 'v=STSv1; id=1')->txt('default._bimi.voorbeeld.nl', 'v=BIMI1; l=http://voorbeeld.nl/logo.svg')
+            ->txt('_smtp._tls.voorbeeld.nl', 'v=TLSRPTv1; rua=mailto:tls@voorbeeld.nl');
+        Http::fake(['mta-sts.voorbeeld.nl/*' => Http::response("version: STSv1\nmode: testing\nmx: *.mail.protection.outlook.com\nmax_age: 86400\n")]);
+        $this->mock(PublicNetworkGuard::class, fn ($mock) => $mock->shouldReceive('inspectHttpUrl')->andReturnUsing(
+            fn (string $url) => ['url' => $url, 'host' => parse_url($url, PHP_URL_HOST), 'port' => 443, 'ips' => ['203.0.113.80'], 'curl_resolve' => []],
+        ));
+
+        $checked = 0;
+        foreach (['voorbeeld.nl', 'geparkeerd.nl'] as $domain) {
+            $events = $this->events("/mail/check?domain=$domain");
+            foreach (end($events)['scan']['checks'] as $key => $check) {
+                if (in_array($check['status'], ['not_set', 'not_found', 'error'], true)) {
+                    continue;
+                }
+                $major = array_column(array_filter(end($events)['scan']['findings'], fn ($f) => $f['check'] === $key && ! $f['is_minor']), 'severity');
+                $expected = in_array('critical', $major, true) ? 'critical' : (in_array('warning', $major, true) ? 'warning' : 'ok');
+                $this->assertSame($expected, $check['status'], "$domain $key");
+                $checked++;
+            }
+        }
+        $this->assertGreaterThan(8, $checked);
+    }
+
+    public function test_a_status_that_follows_from_findings_cannot_be_forced(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        CheckResult::from([], [], 'warning');
+    }
+
+    public function test_english_is_the_default_language(): void
+    {
+        $events = $this->events('/mail/check?domain=voorbeeld.nl');
+
+        $this->assertSame('DMARC is set to p=none: monitoring only', collect(end($events)['scan']['findings'])->firstWhere('code', 'dmarc_policy_none')['title']);
+        $this->get('/mail')->assertInertia(fn ($page) => $page->component('MailCheck/Index', false)->where('lang', 'en'));
+        $this->get('/mail?lang=nl')->assertInertia(fn ($page) => $page->component('MailCheck/Index', false)->where('lang', 'nl'));
     }
 
     public function test_a_failed_lookup_is_grey_not_red(): void
     {
         $this->dns->fail('_dmarc.voorbeeld.nl', 'TXT', DnsStatus::Timeout);
 
-        $scan = $this->events('/mail/check?domain=voorbeeld.nl')[5]['scan'];
+        $events = $this->events('/mail/check?domain=voorbeeld.nl');
+        $scan = end($events)['scan'];
 
         $this->assertSame('error', $scan['checks']['dmarc']['status']);
+    }
+
+    public function test_a_domain_that_cannot_be_checked_at_all_claims_nothing(): void
+    {
+        // Like a domain with broken DNSSEC: every lookup SERVFAILs.
+        $failing = $this->mock(Resolver::class);
+        $failing->shouldReceive('resolve')->andReturnUsing(fn ($name, $type) => new DnsAnswer($name, $type, DnsStatus::ServFail));
+        $failing->shouldReceive('resolveMany')->andReturnUsing(fn ($queries) => array_map(fn ($q) => new DnsAnswer($q[0], $q[1], DnsStatus::ServFail), $queries));
+
+        $events = $this->events('/mail/check?domain=voorbeeld.nl');
+        $scan = end($events)['scan'];
+
+        $this->assertNull($scan['score']);
+        $this->assertNull($scan['mail_provider']);
+        $this->assertSame('The mail of voorbeeld.nl could not be checked. Please try again later.', $scan['verdict_sentence']);
     }
 
     public function test_crash_ends_with_an_error_event(): void

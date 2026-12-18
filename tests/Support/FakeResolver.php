@@ -21,6 +21,9 @@ final class FakeResolver implements Resolver
     /** @var array<string, DnsStatus> "name|TYPE" => forced failure */
     private array $failures = [];
 
+    /** @var array<string, true> names whose answers come back DNSSEC-validated (AD flag) */
+    private array $signed = [];
+
     /** @var list<string> "name|TYPE" of every query, in order */
     public array $queries = [];
 
@@ -41,6 +44,15 @@ final class FakeResolver implements Resolver
     public function cname(string $name, string $target): self
     {
         $this->cnames[strtolower($name)] = strtolower($target);
+
+        return $this;
+    }
+
+    public function sign(string ...$names): self
+    {
+        foreach ($names as $name) {
+            $this->signed[strtolower($name)] = true;
+        }
 
         return $this;
     }
@@ -78,7 +90,7 @@ final class FakeResolver implements Resolver
 
         $records = $this->zone[$current][$type] ?? [];
 
-        return new DnsAnswer($name, $type, $records === [] ? DnsStatus::NoData : DnsStatus::Ok, $records, $chain, 300);
+        return new DnsAnswer($name, $type, $records === [] ? DnsStatus::NoData : DnsStatus::Ok, $records, $chain, 300, isset($this->signed[$name]));
     }
 
     public function resolveMany(array $queries): array

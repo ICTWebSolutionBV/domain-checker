@@ -43,7 +43,7 @@ class MailCheckDemoController extends Controller
         $variant ??= 'a';
         $scenario = (string) $request->query('scenario', 'oranje');
         $view = $request->query('view') === 'rapport' ? 'rapport' : 'pagina';
-        $lang = $request->query('lang') === 'en' ? 'en' : 'nl';
+        $lang = $request->query('lang') === 'nl' ? 'nl' : 'en';
 
         abort_unless(isset(self::VARIANTS[$variant], self::SCENARIOS[$scenario]), 404);
 

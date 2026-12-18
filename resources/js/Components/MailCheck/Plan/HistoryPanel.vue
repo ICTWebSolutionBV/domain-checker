@@ -99,7 +99,7 @@ const line = computed(() => points.value.map((p) => `${p.x},${p.y}`).join(' '))
             <p v-else-if="history.length === 1" class="text-sm text-gray-600 dark:text-gray-300">
                 {{
                     t(
-                        'Dit is de eerste scan. Na een volgende scan zie je hier wat er veranderd is.',
+                        'Dit is de eerste scan. Na een volgende scan ziet u hier wat er veranderd is.',
                         'This is the first scan. After the next scan you will see what has changed here.',
                     )
                 }}

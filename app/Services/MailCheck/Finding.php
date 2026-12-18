@@ -54,7 +54,7 @@ final class Finding
     /** Sort key: severity, then major before minor, then the check order of the fixtures. */
     public static function rank(array $finding): array
     {
-        $checks = ['dmarc', 'spf', 'dkim', 'mx'];
+        $checks = ['dmarc', 'spf', 'dkim', 'mx', 'mta_sts', 'dnssec', 'bimi', 'tls_rpt'];
 
         return [
             array_search($finding['severity'], self::SEVERITIES, true),

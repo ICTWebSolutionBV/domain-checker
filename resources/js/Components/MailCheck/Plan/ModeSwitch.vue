@@ -7,7 +7,7 @@ const mode = defineModel({ type: String, required: true })
 </script>
 
 <template>
-    <fieldset class="ui-accent-panel p-3 lg:w-64">
+    <fieldset class="ui-accent-panel p-3 w-full lg:w-fit">
         <legend class="sr-only">{{ t('Uitleg tonen in', 'Show explanations in') }}</legend>
         <p class="ui-accent-title mb-2 text-xs">{{ t('Uitleg in', 'Explain in') }}</p>
         <div
@@ -25,18 +25,18 @@ const mode = defineModel({ type: String, required: true })
                 role="radio"
                 :aria-checked="mode === m.key"
                 :class="[
-                    'flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500',
+                    'flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500',
                     mode === m.key
                         ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30'
                         : 'bg-surface text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-950/60',
                 ]"
                 @click="mode = m.key"
             >
-                <component :is="m.icon" class="w-4 h-4" aria-hidden="true" />
+                <component :is="m.icon" class="w-4 h-4 shrink-0" aria-hidden="true" />
                 {{ m.label }}
             </button>
         </div>
-        <p class="ui-accent-help mt-2">
+        <p class="ui-accent-help mt-2 lg:max-w-72">
             {{
                 mode === 'klant'
                     ? t(

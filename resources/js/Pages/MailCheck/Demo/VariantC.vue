@@ -33,7 +33,7 @@ const props = defineProps({
     view: { type: String, required: true },
     variants: { type: Array, required: true },
     scenarios: { type: Array, required: true },
-    lang: { type: String, default: 'nl' },
+    lang: { type: String, default: 'en' },
 })
 setMailCheckLocale(props.lang)
 watch(() => props.lang, setMailCheckLocale)

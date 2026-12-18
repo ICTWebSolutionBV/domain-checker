@@ -19,8 +19,10 @@ const props = defineProps({
 
 // Names come from the server's knowledge table via the scan; the local map only covers demo fixtures.
 const serviceName = (key) =>
-    props.scan.senders?.find((s) => s.service_key === key)?.name ??
-    (props.scan.mail_provider?.key === key ? props.scan.mail_provider.name : serviceFor(key).name)
+    !key
+        ? serviceFor(key).name
+        : (props.scan.senders?.find((s) => s.service_key === key)?.name ??
+          (props.scan.mail_provider?.key === key ? props.scan.mail_provider.name : serviceFor(key).name))
 const emit = defineEmits(['add-selector', 'remove-selector'])
 
 const shown = computed(() => (props.keys ? checks.filter((x) => props.keys.includes(x.key)) : checks))
@@ -82,6 +84,15 @@ function probe() {
     }, 800)
 }
 
+// MTA-STS mx patterns: "*.example.com" matches exactly one label in front of the rest (RFC 8461).
+const stsMatches = (host) =>
+    (c.value.mta_sts?.policy?.mx ?? []).some((pattern) =>
+        pattern.startsWith('*.')
+            ? host.endsWith(pattern.slice(1)) && !host.slice(0, -pattern.length + 1).includes('.')
+            : host === pattern,
+    )
+const mxHosts = computed(() => (c.value.mx?.records ?? []).map((r) => r.host))
+
 const via = (s) =>
     ({
         mx: 'via MX',
@@ -114,13 +125,13 @@ const via = (s) =>
                 :key="check.key"
                 class="ui-card p-4 sm:p-5 scroll-mt-20"
             >
-                <header class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <header class="flex items-start gap-3">
                     <component
                         :is="icons[check.icon]"
-                        class="w-4 h-4 text-gray-400 dark:text-gray-500"
+                        class="w-4 h-4 mt-0.5 shrink-0 text-gray-400 dark:text-gray-500"
                         aria-hidden="true"
                     />
-                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
+                    <h3 class="min-w-0 flex-1 text-sm font-semibold text-gray-900 dark:text-white">
                         {{ check.label }}
                         <span class="font-normal text-gray-500 dark:text-gray-400">· {{ check.title }}</span>
                     </h3>
@@ -128,7 +139,7 @@ const via = (s) =>
                         :status="c[check.key]?.status"
                         :scanning="!isDone(check.key)"
                         :label="notApplicable(check.key) ? t('Niet van toepassing', 'Not applicable') : null"
-                        class="ml-auto"
+                        class="shrink-0"
                     />
                 </header>
                 <p v-if="isDone(check.key)" class="mt-1.5 text-sm text-gray-600 dark:text-gray-300">
@@ -136,7 +147,12 @@ const via = (s) =>
                 </p>
 
                 <div
-                    v-if="tech && isDone(check.key) && !notApplicable(check.key) && c[check.key].status !== 'error'"
+                    v-if="
+                        tech &&
+                        isDone(check.key) &&
+                        !notApplicable(check.key) &&
+                        (c[check.key].status !== 'error' || check.key === 'mta_sts')
+                    "
                     class="mt-3 space-y-3 text-sm"
                 >
                     <!-- SPF -->
@@ -453,14 +469,15 @@ const via = (s) =>
                             v-if="c.mta_sts.error"
                             class="ui-panel-muted px-3 py-2 text-xs text-gray-600 dark:text-gray-300"
                         >
-                            {{ c.mta_sts.error }} {{ t('bij', 'at') }}
+                            <span class="inline-block first-letter:uppercase">{{ c.mta_sts.error }}</span>
+                            {{ t('bij', 'at') }}
                             <code class="font-mono break-all">{{ c.mta_sts.policy_url }}</code>.
-                            {{
+                            <template v-if="c.mta_sts.status === 'error'">{{
                                 t(
                                     'Dit zegt niets over of MTA-STS bestaat; scan later opnieuw.',
                                     'This says nothing about whether MTA-STS exists; scan again later.',
                                 )
-                            }}
+                            }}</template>
                         </p>
                         <p
                             v-if="c.mta_sts.txt"
@@ -476,6 +493,19 @@ const via = (s) =>
                             <dt class="text-gray-500 dark:text-gray-400">max_age</dt>
                             <dd class="font-mono">{{ c.mta_sts.policy.max_age }} s</dd>
                         </dl>
+                        <ul v-if="c.mta_sts.policy && mxHosts.length" class="space-y-1 text-xs">
+                            <li v-for="h in mxHosts" :key="h" class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono break-all">{{ h }}</span>
+                                <StatusBadge
+                                    :status="stsMatches(h) ? 'ok' : 'warning'"
+                                    :label="
+                                        stsMatches(h)
+                                            ? t('past bij het beleid', 'matches the policy')
+                                            : t('staat niet in het beleid', 'not in the policy')
+                                    "
+                                />
+                            </li>
+                        </ul>
                         <p v-if="!c.mta_sts.txt && !c.mta_sts.error" class="text-xs text-gray-500 dark:text-gray-400">
                             {{
                                 t(
@@ -531,9 +561,11 @@ const via = (s) =>
                     <template v-else-if="check.key === 'dnssec'">
                         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
                             <dt class="text-gray-500 dark:text-gray-400">Nameservers</dt>
-                            <dd class="font-mono break-all">{{ c.dnssec.nameservers.join(', ') }}</dd>
+                            <dd class="font-mono break-all">{{ (c.dnssec.nameservers ?? []).join(', ') }}</dd>
                             <dt class="text-gray-500 dark:text-gray-400">DS-record</dt>
-                            <dd class="font-mono break-all">{{ c.dnssec.ds.join(' · ') || t('geen', 'none') }}</dd>
+                            <dd class="font-mono break-all">
+                                {{ (c.dnssec.ds ?? []).join(' · ') || t('geen', 'none') }}
+                            </dd>
                         </dl>
                     </template>
                 </div>

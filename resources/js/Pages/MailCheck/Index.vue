@@ -1,11 +1,20 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
-import { CircleAlert, CircleCheck, LoaderCircle, RotateCw, Search, X } from '@lucide/vue'
+import { CircleAlert, CircleCheck, RotateCw, Search, X } from '@lucide/vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
-import { checks, formatScanDate, icons, severityMeta, toneClasses } from '@/composables/useMailCheckMeta'
+import {
+    checkKeys,
+    checks,
+    formatScanDate,
+    icons,
+    severityMeta,
+    toneClasses,
+    verdictMeta,
+} from '@/composables/useMailCheckMeta'
 import { useMailCheckScan } from '@/composables/useMailCheckScan'
 import { setMailCheckLocale, t } from '@/composables/useMailCheckI18n'
+import ScoreRing from '@/Components/MailCheck/Plan/ScoreRing.vue'
 import ModeSwitch from '@/Components/MailCheck/Plan/ModeSwitch.vue'
 import ProtocolPills from '@/Components/MailCheck/Plan/ProtocolPills.vue'
 import RouteStepper from '@/Components/MailCheck/Plan/RouteStepper.vue'
@@ -14,14 +23,12 @@ import MailFlow from '@/Components/MailCheck/Plan/MailFlow.vue'
 import ProtocolDetails from '@/Components/MailCheck/Plan/ProtocolDetails.vue'
 import { bucketsFor, bucketFindings, routeFor, stepKeyFor } from '@/Components/MailCheck/Plan/route.js'
 
-// The mail check: variant D's advice route on live data. Phase 1 runs SPF, DMARC, DKIM and MX;
-// score, verdict, checklist, history and report follow in later phases.
+// The mail check: variant D's advice route on live data (checklist, history and report follow in phase 3).
 const props = defineProps({
     domain: { type: String, default: null },
-    lang: { type: String, default: 'nl' },
+    lang: { type: String, default: 'en' },
 })
 
-const KEYS = ['spf', 'dmarc', 'dkim', 'mx']
 const MAX_SELECTORS = 5
 setMailCheckLocale(props.lang)
 
@@ -103,10 +110,7 @@ const buckets = computed(() => {
     const all = bucketFindings(scan.value, { showMinor: showMinor.value })
     return Object.fromEntries(Object.entries(all).map(([k, list]) => [k, list.filter((f) => isDone(f.check))]))
 })
-// No optional extras in phase 1, so an empty "Later" would only say "No points".
-const shownBuckets = computed(() =>
-    bucketsFor(scan.value).filter((b) => b.key !== 'later' || buckets.value.later.length),
-)
+const shownBuckets = computed(() => bucketsFor(scan.value))
 const okFindings = computed(() => scan.value.findings.filter((f) => f.severity === 'ok' && isDone(f.check)))
 const counts = computed(() =>
     ['critical', 'warning', 'info', 'ok']
@@ -122,6 +126,10 @@ function stepLabel(f) {
     return `${t('Stap', 'Step')} ${i + 1} · ${mode.value === 'klant' ? s.customer : s.label}`
 }
 
+const verdict = computed(() => (scan.value?.verdict ? verdictMeta(scan.value.verdict) : null))
+const verdictTone = computed(() => toneClasses(verdict.value?.tone))
+const showRing = computed(() => isScanning.value || scan.value?.score != null)
+const progress = computed(() => checkKeys.filter(isDone).length / checkKeys.length)
 const seconds = computed(() => (scan.value?.duration_ms ? (scan.value.duration_ms / 1000).toFixed(1) : null))
 const problem = computed(() => {
     const m = message.value
@@ -147,7 +155,7 @@ const problem = computed(() => {
             :title="scan ? t(`Mailcheck ${scan.domain}`, `Mail check ${scan.domain}`) : t('Mailcheck', 'Mail check')"
         />
 
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-32">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-16">
             <!-- Intro, language and search -->
             <div class="flex items-start justify-between gap-4">
                 <div class="min-w-0">
@@ -158,8 +166,8 @@ const problem = computed(() => {
                     <p class="mt-1 text-sm text-gray-600 dark:text-gray-300 max-w-2xl">
                         {{
                             t(
-                                'Controleer SPF, DMARC, DKIM en MX van een domein en zie in een oogopslag wat er beter kan.',
-                                'Check SPF, DMARC, DKIM and MX of a domain and see at a glance what can be improved.',
+                                'Controleer de mailbeveiliging van een domein en zie in een oogopslag wat er beter kan.',
+                                'Check the email security of a domain and see at a glance what can be improved.',
                             )
                         }}
                     </p>
@@ -170,7 +178,7 @@ const problem = computed(() => {
                     :aria-label="t('Taal', 'Language')"
                 >
                     <button
-                        v-for="l in ['nl', 'en']"
+                        v-for="l in ['en', 'nl']"
                         :key="l"
                         type="button"
                         :aria-pressed="lang === l"
@@ -244,11 +252,7 @@ const problem = computed(() => {
             <section v-if="!scan && status === 'idle'" class="mt-8" aria-labelledby="mc-what">
                 <h2 id="mc-what" class="ui-section-title mb-3">{{ t('Wat we controleren', 'What we check') }}</h2>
                 <ul class="grid gap-3 sm:grid-cols-2">
-                    <li
-                        v-for="ch in checks.filter((c) => KEYS.includes(c.key))"
-                        :key="ch.key"
-                        class="ui-card p-4 flex gap-3"
-                    >
+                    <li v-for="ch in checks" :key="ch.key" class="ui-card p-4 flex gap-3">
                         <component
                             :is="icons[ch.icon]"
                             class="w-5 h-5 text-indigo-500 shrink-0 mt-0.5"
@@ -284,21 +288,28 @@ const problem = computed(() => {
 
                 <!-- Overview + mode switch -->
                 <section class="ui-card overflow-hidden" aria-labelledby="mc-summary">
-                    <div class="p-5 sm:p-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] items-center">
+                    <div
+                        :class="[
+                            'p-5 sm:p-6 grid gap-6 items-center',
+                            showRing ? 'lg:grid-cols-[auto_minmax(0,1fr)_auto]' : 'lg:grid-cols-[minmax(0,1fr)_auto]',
+                        ]"
+                    >
+                        <ScoreRing
+                            v-if="showRing"
+                            :score="scan.score ?? 0"
+                            :scanning="isScanning"
+                            :progress="progress"
+                        />
                         <div class="min-w-0" aria-live="polite">
                             <template v-if="isScanning">
-                                <p
-                                    id="mc-summary"
-                                    class="font-bold tracking-tight text-2xl text-gray-400 flex items-center gap-2.5"
-                                >
-                                    <LoaderCircle class="w-6 h-6 animate-spin" aria-hidden="true" />
+                                <p id="mc-summary" class="font-bold tracking-tight text-2xl sm:text-3xl text-gray-400">
                                     {{ t('Bezig met scannen…', 'Scanning…') }}
                                 </p>
                                 <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
                                     {{
                                         t(
-                                            'SPF, DMARC, DKIM en MX tegelijk.',
-                                            'SPF, DMARC, DKIM and MX at the same time.',
+                                            'SPF, DMARC, DKIM, MX, MTA-STS, TLS-RPT, BIMI en DNSSEC tegelijk.',
+                                            'SPF, DMARC, DKIM, MX, MTA-STS, TLS-RPT, BIMI and DNSSEC at the same time.',
                                         )
                                     }}
                                 </p>
@@ -306,10 +317,24 @@ const problem = computed(() => {
                             <template v-else>
                                 <p
                                     id="mc-summary"
-                                    class="font-bold tracking-tight text-2xl text-gray-900 dark:text-white"
+                                    :class="[
+                                        'font-bold tracking-tight text-3xl sm:text-4xl leading-tight flex items-center gap-2.5',
+                                        verdict ? verdictTone.text : 'text-gray-900 dark:text-white',
+                                    ]"
                                 >
-                                    <template v-if="counts.length">{{ t('Dit kwam eruit', 'The result') }}</template>
-                                    <template v-else>{{ t('Geen punten gevonden', 'No points found') }}</template>
+                                    <component
+                                        :is="icons[verdict.icon]"
+                                        v-if="verdict"
+                                        class="w-8 h-8 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    {{ verdict ? verdict.label : t('Dit kwam eruit', 'The result') }}
+                                </p>
+                                <p
+                                    v-if="scan.verdict_sentence"
+                                    class="mt-2 text-base sm:text-lg text-gray-800 dark:text-gray-100"
+                                >
+                                    {{ scan.verdict_sentence }}
                                 </p>
                                 <ul v-if="counts.length" class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                                     <li
@@ -321,19 +346,14 @@ const problem = computed(() => {
                                         <span class="font-semibold tabular-nums">{{ c.n }}</span> {{ c.meta.short }}
                                     </li>
                                 </ul>
-                                <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">
-                                    {{
-                                        t(
-                                            'Een totaalscore en eindoordeel volgen later; dit zijn de eerste vier controles.',
-                                            'An overall score and verdict follow later; these are the first four checks.',
-                                        )
-                                    }}
+                                <p v-else class="mt-3 text-sm text-gray-500 dark:text-gray-400">
+                                    {{ t('Geen punten gevonden.', 'No points found.') }}
                                 </p>
                             </template>
                         </div>
                         <ModeSwitch v-model="mode" />
                     </div>
-                    <ProtocolPills :scan="scan" :is-done="isDone" :keys="KEYS" anchor-prefix="mc" />
+                    <ProtocolPills :scan="scan" :is-done="isDone" anchor-prefix="mc" />
                 </section>
 
                 <div class="mt-6 space-y-6 min-w-0">
@@ -440,7 +460,6 @@ const problem = computed(() => {
                         :scan="scan"
                         :mode="mode"
                         :is-done="isDone"
-                        :keys="KEYS"
                         :selectors="request.selectors"
                         @add-selector="addSelector"
                         @remove-selector="removeSelector"

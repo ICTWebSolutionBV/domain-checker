@@ -20,8 +20,9 @@ final class CheckResult
     ) {}
 
     /**
-     * Status from the worst major finding (info and ok count as ok) unless $status forces one;
-     * the summary is the title of the first major finding after sorting.
+     * Status from the worst major finding (info and ok count as ok); the summary is the title of the first major
+     * finding after sorting. Only the statuses that are not a judgement (not_set, not_found, error) can be forced,
+     * so a status never disagrees with the findings.
      *
      * @param  array<string, mixed>  $data
      * @param  list<array<string, mixed>>  $findings
@@ -32,6 +33,9 @@ final class CheckResult
         $majors = array_values(array_filter($findings, fn ($f) => ! $f['is_minor']));
         $major = array_column($majors, 'severity');
 
+        if (! in_array($status, [null, 'not_set', 'not_found', 'error'], true)) {
+            throw new \LogicException("Status $status follows from the findings and cannot be forced.");
+        }
         $status ??= match (true) {
             in_array('critical', $major, true) => 'critical',
             in_array('warning', $major, true) => 'warning',

@@ -156,6 +156,26 @@ class RdapBatchTest extends TestCase
         $this->assertNull($repository->findRdapServer('nope'));
     }
 
+    public function test_registrar_comes_from_the_registrar_entity(): void
+    {
+        $this->bootstrapServing(['nl' => 'https://rdap.sidn.test']);
+        Http::fake(['rdap.sidn.test/domain/voorbeeld.nl' => Http::response(['entities' => [
+            ['roles' => ['technical'], 'vcardArray' => ['vcard', [['fn', [], 'text', 'Iemand']]]],
+            ['roles' => ['registrar'], 'vcardArray' => ['vcard', [['version', [], 'text', '4.0'], ['fn', [], 'text', 'Registrar B.V.']]]],
+        ]])]);
+
+        $this->assertSame('Registrar B.V.', app(RdapService::class)->registrar('voorbeeld.nl'));
+    }
+
+    public function test_registrar_is_null_when_rdap_fails(): void
+    {
+        $this->bootstrapServing(['nl' => 'https://rdap.sidn.test']);
+        Http::fake(fn () => throw new ConnectionException('cURL error 28: timed out'));
+
+        $this->assertNull(app(RdapService::class)->registrar('voorbeeld.nl'));
+        $this->assertNull(app(RdapService::class)->registrar('voorbeeld.onbekend'));
+    }
+
     /**
      * Seed the RDAP bootstrap cache with a tld => server mapping.
      *
