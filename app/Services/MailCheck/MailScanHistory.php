@@ -5,6 +5,7 @@ namespace App\Services\MailCheck;
 use App\Models\MailScan;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * Stored scans per domain and scope: the team's (shared by every logged-in user) or one guest's, by the hash of their
@@ -87,16 +88,26 @@ final class MailScanHistory
      */
     private static function changes(MailScan $before, MailScan $after, string $locale): array
     {
-        $issues = fn (MailScan $scan) => collect($scan->result['findings'])
-            ->filter(fn (array $f) => ! $f['is_minor'] && in_array($f['severity'], ['critical', 'warning'], true))
-            ->keyBy(fn (array $f) => $f['check'].'|'.$f['code'].'|'.json_encode($f['params'] ?? []));
         $title = fn (array $f) => __("mailcheck.findings.{$f['code']}.title", $f['params'] ?? [], $locale);
-        [$old, $new] = [$issues($before), $issues($after)];
+        [$old, $new] = [self::issues($before->result), self::issues($after->result)];
 
         return [
             ...$old->diffKeys($new)->map(fn ($f) => __('mailcheck.history.fixed', ['title' => $title($f)], $locale))->values(),
             ...$new->diffKeys($old)->map(fn ($f) => __('mailcheck.history.new', ['title' => $title($f)], $locale))->values(),
         ];
+    }
+
+    /**
+     * The major critical/warning findings of a scan, keyed `check|code|params-json`: what the history and monitoring compare.
+     *
+     * @param  array<string, mixed>  $scan
+     * @return Collection<string, array<string, mixed>>
+     */
+    public static function issues(array $scan): Collection
+    {
+        return collect($scan['findings'])
+            ->filter(fn (array $f) => ! $f['is_minor'] && in_array($f['severity'], ['critical', 'warning'], true))
+            ->keyBy(fn (array $f) => $f['check'].'|'.$f['code'].'|'.json_encode($f['params'] ?? []));
     }
 
     /**

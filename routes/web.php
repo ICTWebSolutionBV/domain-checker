@@ -13,6 +13,7 @@ use App\Http\Controllers\InviteController;
 use App\Http\Controllers\IpLookupController;
 use App\Http\Controllers\MailCheckController;
 use App\Http\Controllers\MailCheckDemoController;
+use App\Http\Controllers\MailMonitorController;
 use App\Http\Controllers\MyIpController;
 use App\Http\Controllers\RedirectCheckController;
 use App\Http\Controllers\Settings\SettingsController;
@@ -106,6 +107,15 @@ Route::middleware('auth')->group(function () {
     Route::put('/settings/api', [SettingsController::class, 'updateApiSettings'])
         ->middleware('admin')
         ->name('settings.api');
+
+    // Mail-security monitoring: staff enter the domains; `mail-check:monitor` scans them nightly.
+    Route::get('/mail/monitoring', [MailMonitorController::class, 'index'])->name('mail-monitoring');
+    Route::post('/mail/monitoring', [MailMonitorController::class, 'store'])->name('mail-monitoring.store');
+    Route::delete('/mail/monitoring/{monitor}', [MailMonitorController::class, 'destroy'])->name('mail-monitoring.destroy');
+    // Global, like the registrar credential: admins only.
+    Route::put('/settings/monitoring', [SettingsController::class, 'updateMonitoring'])
+        ->middleware('admin')
+        ->name('settings.monitoring');
 
     // 2FA management
     Route::post('/settings/two-factor/init', [SettingsController::class, 'initTwoFactor'])->name('settings.two-factor.init');

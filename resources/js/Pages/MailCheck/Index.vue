@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { Head, router, usePage } from '@inertiajs/vue3'
+import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { CircleAlert, CircleCheck, FileText, RotateCw, Search, TrendingUp, X } from '@lucide/vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import {
@@ -319,6 +319,13 @@ const problem = computed(() => {
                             )
                         }}
                     </p>
+                    <Link
+                        v-if="page.props.auth?.user"
+                        :href="route('mail-monitoring', { lang })"
+                        class="mt-1 inline-block text-sm font-medium text-indigo-700 dark:text-indigo-400 hover:underline"
+                    >
+                        {{ t('Monitoring van klantdomeinen', 'Monitor client domains') }}
+                    </Link>
                 </div>
                 <div
                     class="flex shrink-0 rounded-lg border border-hairline p-0.5 text-xs font-semibold"
