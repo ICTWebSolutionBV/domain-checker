@@ -29,6 +29,9 @@ class HandleInertiaRequests extends Middleware
                 'status' => $request->session()->get('status'),
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
+                // Mail monitoring: how many domains were added, and the input that was invalid or already listed.
+                'added' => $request->session()->get('added'),
+                'skipped' => $request->session()->get('skipped'),
             ],
             'ziggy' => fn () => (new Ziggy)->toArray(),
         ]);

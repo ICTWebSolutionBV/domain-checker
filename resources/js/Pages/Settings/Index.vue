@@ -31,6 +31,7 @@ const props = defineProps({
     passkeys: Array,
     rtrConfigured: Boolean,
     rtrHost: String,
+    monitorEmail: { type: String, default: null },
 })
 
 const page = usePage()
@@ -108,6 +109,10 @@ function deletePasskey(id) {
     if (!confirm('Remove this passkey?')) return
     useForm({}).delete(route('passkeys.destroy', id))
 }
+
+// Mail monitoring alerts (admin only)
+const monitorForm = useForm({ email: props.monitorEmail ?? '' })
+const saveMonitoring = () => monitorForm.put(route('settings.monitoring'), { preserveScroll: true })
 
 // API integrations
 const apiForm = useForm({
@@ -612,6 +617,32 @@ function clearApiKey() {
                             </form>
                         </div>
                     </div>
+                </section>
+                <!-- Mail monitoring (admin only — PUT /settings/monitoring is admin-gated) -->
+                <section v-if="auth.user?.is_admin" class="ui-card overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center gap-3">
+                        <Plug class="w-4 h-4 text-gray-400" />
+                        <h2 class="font-semibold text-gray-900 dark:text-white text-sm">Mail monitoring</h2>
+                    </div>
+                    <form @submit.prevent="saveMonitoring" class="p-6 space-y-3">
+                        <FormField
+                            label="Mail monitoring alerts to"
+                            hint="Empty: alerts go to whoever added the domain."
+                            :error="monitorForm.errors.email"
+                            v-slot="field"
+                        >
+                            <input v-bind="field" v-model="monitorForm.email" type="email" class="ui-input" />
+                        </FormField>
+                        <div class="flex justify-end pt-1">
+                            <button
+                                type="submit"
+                                :disabled="monitorForm.processing || !monitorForm.isDirty"
+                                class="ui-btn ui-btn-primary px-4 py-2"
+                            >
+                                Save
+                            </button>
+                        </div>
+                    </form>
                 </section>
             </div>
         </div>

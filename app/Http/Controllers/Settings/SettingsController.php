@@ -56,6 +56,7 @@ class SettingsController extends Controller
             ]),
             'rtrConfigured' => (bool) Setting::get('realtime_register_api_key'),
             'rtrHost' => Setting::get('realtime_register_host', 'is.yoursrs.com'),
+            'monitorEmail' => Setting::get('mail_monitor_email'),
         ]);
     }
 
@@ -200,6 +201,15 @@ class SettingsController extends Controller
         }
 
         return back()->with('status', 'API settings updated.');
+    }
+
+    /** PUT {email}: where the mail-monitoring digest goes; empty means whoever added each domain. */
+    public function updateMonitoring(Request $request): RedirectResponse
+    {
+        $email = $request->validate(['email' => ['nullable', 'string', 'email', 'max:255']])['email'] ?? null;
+        Setting::set('mail_monitor_email', $email);
+
+        return back()->with('status', 'Monitoring settings updated.');
     }
 
     private function generateRecoveryCodes(): array
