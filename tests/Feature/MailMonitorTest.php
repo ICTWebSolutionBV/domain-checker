@@ -137,6 +137,7 @@ class MailMonitorTest extends TestCase
         $this->get('/mail/monitoring')->assertRedirect('/login');
         $this->post('/mail/monitoring', ['domains' => 'tweede.nl'])->assertRedirect('/login');
         $this->delete("/mail/monitoring/{$monitor->id}")->assertRedirect('/login');
+        $this->post("/mail/monitoring/{$monitor->id}/scan")->assertRedirect('/login');
         $this->put('/settings/monitoring', ['email' => 'x@example.com'])->assertRedirect('/login');
         $this->assertSame(1, MailMonitor::count());
     }
@@ -196,6 +197,18 @@ class MailMonitorTest extends TestCase
         $this->post('/mail/monitoring', ['domains' => 'een.nl twee.nl'])->assertSessionHasErrors('domains');
         $this->post('/mail/monitoring', ['domains' => 'een.nl vol1.nl'])->assertSessionHasNoErrors()->assertSessionHas('added', 1);
         $this->assertSame(500, MailMonitor::count());
+    }
+
+    public function test_scan_now_runs_the_nightly_scan_for_that_domain_only(): void
+    {
+        $monitor = MailMonitor::create(['domain' => 'voorbeeld.nl']);
+        MailMonitor::create(['domain' => 'tweede.nl']);
+
+        $this->actingAs(User::factory()->create())->from('/mail/monitoring')
+            ->post(route('mail-monitoring.scan', $monitor))->assertRedirect('/mail/monitoring');
+
+        $this->assertSame(['voorbeeld.nl'], MailScan::pluck('domain')->all());
+        $this->assertNotNull($monitor->fresh()->last_checked_at);
     }
 
     public function test_removing_a_monitor_keeps_its_scans(): void

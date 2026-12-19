@@ -16,6 +16,8 @@ dekken dat al. DMARC-rapporten verwerken is ook overgeslagen, omdat de rapporten
   - het aantal open punten;
   - wanneer het laatst is gecontroleerd ("nog niet gescand, vannacht de eerste keer");
   - wie het domein heeft toegevoegd;
+  - een knop "Nu scannen". Die doet voor dat ene domein hetzelfde als de nachtscan: beginstand, meldingen en
+    teamhistorie werken precies zo. Een scan duurt een paar seconden;
   - een kruisje om het domein te verwijderen.
 
   De scans zelf blijven in de teamhistorie staan.
@@ -64,8 +66,8 @@ dekken dat al. DMARC-rapporten verwerken is ook overgeslagen, omdat de rapporten
 
 ## Screenshots
 
-In `screenshots/fase-4/`: `monitoring-en-licht`, `monitoring-nl-donker`, `monitoring-mobiel`, `monitoring-leeg` en
-`instellingen-monitoring`.
+In `screenshots/fase-4/`: `monitoring-en-licht`, `monitoring-nl-donker`, `monitoring-mobiel`, `monitoring-leeg`,
+`monitoring-nu-scannen` en `instellingen-monitoring`.
 
 ## Niet in deze versie
 

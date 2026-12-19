@@ -1,9 +1,9 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Link } from '@inertiajs/vue3'
-import { ArrowLeft, Printer } from '@lucide/vue'
+import { ArrowLeft, Download, Loader2 } from '@lucide/vue'
 import logo from '@/../images/logo-ictwebsolution.png'
-import { checks, icons, statusMeta, verdictMeta, severityMeta } from '@/composables/useMailCheckMeta'
+import { checks, formatShortDate, icons, statusMeta, verdictMeta, severityMeta } from '@/composables/useMailCheckMeta'
 import { showLogo } from '@/composables/useScanImage'
 import { intlLocale, t } from '@/composables/useMailCheckI18n'
 import ScoreRing from './ScoreRing.vue'
@@ -90,11 +90,73 @@ const counts = computed(() =>
 )
 const footer = computed(() =>
     t(
-        `Gecontroleerd door ICTWebSolution B.V. op ${date.value}. Vragen? help@ictwebsolution.nl`,
-        `Checked by ICTWebSolution B.V. on ${date.value}. Questions? help@ictwebsolution.nl`,
+        `Gecontroleerd door ICTWebSolution B.V. op ${formatShortDate(props.scan.scanned_at)}. Vragen? help@ictwebsolution.nl`,
+        `Checked by ICTWebSolution B.V. on ${formatShortDate(props.scan.scanned_at)}. Questions? help@ictwebsolution.nl`,
     ),
 )
-const print = () => window.print()
+
+// Downloads the sheets as an A4 PDF. The libraries load on the first click only, so the page itself stays light.
+// ponytail: the pages are pictures (text cannot be selected); upgrade to a server-side PDF if that matters.
+const making = ref(false)
+async function download() {
+    making.value = true
+    try {
+        const [{ jsPDF }, { domToCanvas }] = await Promise.all([import('jspdf'), import('modern-screenshot')])
+        await document.fonts.ready
+        // modern-screenshot would build a scratch <style> for the webfonts, which the CSP refuses. So the @font-face
+        // rules are handed over with their files already inlined as data: URLs.
+        const toDataUrl = async (url) => {
+            const blob = await (await fetch(url)).blob()
+            return new Promise((resolve) => {
+                const reader = new window.FileReader()
+                reader.onload = () => resolve(reader.result)
+                reader.readAsDataURL(blob)
+            })
+        }
+        const fontCss = (
+            await Promise.all(
+                [...document.styleSheets]
+                    .flatMap((sheet) => [...sheet.cssRules])
+                    .filter((rule) => rule instanceof window.CSSFontFaceRule)
+                    .map(async (rule) => {
+                        const url = rule.cssText.match(/url\("([^"]+)"\)/)[1]
+                        return rule.cssText.replace(url, await toDataUrl(url))
+                    }),
+            )
+        ).join('\n')
+        const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' })
+        const sheets = [...document.querySelectorAll('.vd-report .vd-sheet')]
+        for (const sheet of sheets) {
+            const canvas = await domToCanvas(sheet, {
+                scale: 2,
+                font: { cssText: fontCss },
+                backgroundColor: '#ffffff',
+                style: { margin: '0', borderRadius: '0', boxShadow: 'none' },
+            })
+            // A sheet that runs past one A4 page is cut into page-sized slices instead of being squashed; a sliver
+            // under ~2 mm is rounding and is left off.
+            const pageHeight = Math.round((canvas.width * 297) / 210)
+            for (let y = 0; y < canvas.height - canvas.width / 100; y += pageHeight) {
+                const part = document.createElement('canvas')
+                part.width = canvas.width
+                part.height = Math.min(pageHeight, canvas.height - y)
+                part.getContext('2d').drawImage(canvas, 0, -y)
+                if (y > 0 || sheet !== sheets[0]) pdf.addPage()
+                pdf.addImage(part.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, (part.height * 210) / canvas.width)
+            }
+        }
+        // Named like the share image: mailcheck-<domain>-<yyyymmdd>.
+        const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' })
+            .format(new Date(props.scan.scanned_at))
+            .replaceAll('-', '')
+        pdf.save(`mailcheck-${props.scan.domain}-${day}.pdf`)
+    } catch (e) {
+        console.error(e)
+        window.print()
+    } finally {
+        making.value = false
+    }
+}
 </script>
 
 <template>
@@ -117,9 +179,10 @@ const print = () => window.print()
                     <input v-model="appendix" type="checkbox" class="h-4 w-4 accent-indigo-600" />
                     {{ t('Technische bijlage', 'Technical appendix') }}
                 </label>
-                <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" @click="print">
-                    <Printer class="w-4 h-4" aria-hidden="true" />
-                    {{ t('Afdrukken of PDF', 'Print or save as PDF') }}
+                <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" :disabled="making" @click="download">
+                    <Loader2 v-if="making" class="w-4 h-4 animate-spin" aria-hidden="true" />
+                    <Download v-else class="w-4 h-4" aria-hidden="true" />
+                    {{ making ? t('PDF maken…', 'Making PDF…') : t('PDF downloaden', 'Download PDF') }}
                 </button>
             </div>
         </div>

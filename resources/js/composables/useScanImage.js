@@ -1,6 +1,6 @@
 import { ref, watch } from 'vue'
 import logoUrl from '../../images/logo-ictwebsolution.png'
-import { checks, statusMeta, verdictMeta } from './useMailCheckMeta'
+import { checks, formatShortDate, statusMeta, verdictMeta } from './useMailCheckMeta'
 import { intlLocale, t } from './useMailCheckI18n'
 
 /**
@@ -59,10 +59,10 @@ const severityRank = { critical: 0, warning: 1 }
 
 const font = (weight, px) => `${weight} ${px}px ${FONT}`
 
-function dateLabel(iso, month = 'long') {
+function dateLabel(iso) {
     return new Intl.DateTimeFormat(intlLocale(), {
         day: 'numeric',
-        month,
+        month: 'long',
         year: 'numeric',
         timeZone: 'Europe/Amsterdam',
     }).format(iso ? new Date(iso) : new Date())
@@ -380,7 +380,7 @@ async function draw(scan, { logo: withLogo = showLogo.value } = {}) {
         ctx.fillText(
             fitSize(
                 ctx,
-                `${t('Gecontroleerd door', 'Checked by')} ICTWebSolution B.V. · ${dateLabel(scan.scanned_at, 'short')} · help@ictwebsolution.nl`,
+                `${t('Gecontroleerd door', 'Checked by')} ICTWebSolution B.V. · ${formatShortDate(scan.scanned_at)} · help@ictwebsolution.nl`,
                 400,
                 26,
                 26,
