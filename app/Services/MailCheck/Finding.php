@@ -10,7 +10,8 @@ final class Finding
     public const SEVERITIES = ['critical', 'warning', 'info', 'ok'];
 
     /**
-     * A finding in the fixture shape, its texts from mailcheck.findings.<code> with :placeholders filled.
+     * A finding in the fixture shape, its texts from mailcheck.findings.<code> with :placeholders filled. The params
+     * stay with it so a stored finding's title can be rendered again in another language.
      * The id is set by MailCheckService once the finding is part of a scan.
      *
      * @param  array<string, string|int>  $params
@@ -48,6 +49,7 @@ final class Finding
             'suggested_record' => $suggested,
             'current_record' => $current,
             'source' => $source,
+            'params' => $params,
         ];
     }
 

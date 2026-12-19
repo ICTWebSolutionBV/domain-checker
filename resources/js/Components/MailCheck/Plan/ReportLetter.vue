@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { ArrowLeft, Printer } from '@lucide/vue'
 import logo from '@/../images/logo-ictwebsolution.png'
@@ -9,14 +9,16 @@ import { intlLocale, t } from '@/composables/useMailCheckI18n'
 import ScoreRing from './ScoreRing.vue'
 import { bucketsFor, bucketFindings, compareScans, fmtScore as fmt, routeFor, stateMeta } from './route.js'
 
-// The client report: a two-page A4 advice letter that follows the same step structure as the page.
-// Paper is always light, so no dark: variants in here.
+// The client report: an A4 advice letter of one or two sheets that follows the same step structure as the page.
+// A sheet that holds more than a page runs on in print instead of being cut. Paper is always light, so no dark: variants.
 const props = defineProps({
     scan: { type: Object, required: true },
     history: { type: Array, required: true },
     checklist: { type: Array, required: true },
-    pageHref: { type: String, required: true },
+    // Back to the page: a link (the demo) or, without one, a `back` event (the live page keeps its scan).
+    pageHref: { type: String, default: null },
 })
+defineEmits(['back'])
 
 const appendix = ref(false)
 
@@ -45,6 +47,24 @@ const date = computed(() =>
 const verdict = computed(() => verdictMeta(props.scan.verdict))
 const route = computed(() => routeFor(props.scan))
 const buckets = computed(() => bucketFindings(props.scan))
+const shown = computed(() => bucketsFor(props.scan))
+
+// Page 1 takes as many steps as fit above its footer, measured because text lengths vary; the rest go to page 2.
+// ~4 mm stays free, so print rounding never pushes the footer onto a page of its own.
+const split = ref(1)
+const sheet1 = ref(null)
+async function fit() {
+    await document.fonts.ready
+    for (split.value = shown.value.length; split.value > 1; split.value--) {
+        await nextTick()
+        const footer = sheet1.value?.lastElementChild
+        if (!footer) return
+        if (footer.getBoundingClientRect().top - footer.previousElementSibling.getBoundingClientRect().bottom >= 16)
+            break
+    }
+}
+onMounted(fit)
+watch([() => props.scan, showLogo], fit)
 const visibleChecks = computed(() =>
     checks.filter(
         (c) =>
@@ -80,10 +100,14 @@ const print = () => window.print()
 <template>
     <div class="vd-report">
         <div class="print:hidden max-w-[210mm] mx-auto mb-4 flex flex-wrap items-center justify-between gap-3 px-1">
-            <Link :href="pageHref" class="ui-btn ui-btn-ghost ui-btn-sm -ml-3">
+            <Link v-if="pageHref" :href="pageHref" class="ui-btn ui-btn-ghost ui-btn-sm -ml-3">
                 <ArrowLeft class="w-4 h-4" aria-hidden="true" />
                 {{ t('Terug naar het overzicht', 'Back to the overview') }}
             </Link>
+            <button v-else type="button" class="ui-btn ui-btn-ghost ui-btn-sm -ml-3" @click="$emit('back')">
+                <ArrowLeft class="w-4 h-4" aria-hidden="true" />
+                {{ t('Terug naar het overzicht', 'Back to the overview') }}
+            </button>
             <div class="flex items-center gap-3">
                 <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 cursor-pointer">
                     <input v-model="showLogo" type="checkbox" class="h-4 w-4 accent-indigo-600" />
@@ -102,7 +126,7 @@ const print = () => window.print()
 
         <div class="overflow-x-auto print:overflow-visible pb-4 print:pb-0">
             <!-- Page 1 -->
-            <article class="vd-sheet">
+            <article ref="sheet1" class="vd-sheet">
                 <header class="flex items-center justify-between gap-6 pb-5 border-b border-gray-200">
                     <img v-if="showLogo" :src="logo" alt="ICTWebSolution" class="h-9 w-auto" />
                     <div :class="['text-[11px] leading-snug text-gray-500', showLogo ? 'text-right' : 'text-left']">
@@ -226,33 +250,45 @@ const print = () => window.print()
                     </ol>
                 </section>
 
-                <section class="mt-6">
-                    <h2 class="font-bold tracking-tight text-lg text-gray-900">1. {{ t('Nu doen', 'Do now') }}</h2>
-                    <p v-if="!buckets.now.length" class="mt-1 text-[13px] text-gray-700">
-                        {{ t('Er is niets dat nu direct moet gebeuren.', 'Nothing needs to be done right away.') }}
+                <section v-for="(b, bi) in shown.slice(0, split)" :key="b.key" :class="bi ? 'mt-5' : 'mt-6'">
+                    <h2 class="font-bold tracking-tight text-lg text-gray-900">{{ bi + 1 }}. {{ b.label }}</h2>
+                    <p v-if="!buckets[b.key].length" class="mt-1 text-[13px] text-gray-700">
+                        {{
+                            bi
+                                ? t('Geen punten.', 'No points.')
+                                : t('Er is niets dat nu direct moet gebeuren.', 'Nothing needs to be done right away.')
+                        }}
                     </p>
                     <div
-                        v-for="f in buckets.now"
+                        v-for="f in buckets[b.key]"
                         :key="f.id"
-                        :class="['mt-2.5 border-l-[3px] pl-3 break-inside-avoid', edge[severityMeta(f.severity).tone]]"
+                        :class="[
+                            'border-l-[3px] pl-3 break-inside-avoid',
+                            bi ? 'mt-2' : 'mt-2.5',
+                            edge[severityMeta(f.severity).tone],
+                        ]"
                     >
                         <p class="text-[13px] font-semibold text-gray-900">{{ f.title }}</p>
-                        <p class="text-[12px] leading-snug text-gray-700">{{ f.explanation_customer }}</p>
-                        <p class="text-[12px] leading-snug text-gray-900 mt-0.5">
-                            <span class="font-semibold">{{ t('Wat wij doen:', 'What we do:') }}</span>
-                            {{ f.advice_customer }}
+                        <template v-if="!bi">
+                            <p class="text-[12px] leading-snug text-gray-700">{{ f.explanation_customer }}</p>
+                            <p class="text-[12px] leading-snug text-gray-900 mt-0.5">
+                                <span class="font-semibold">{{ t('Wat wij doen:', 'What we do:') }}</span>
+                                {{ f.advice_customer }}
+                            </p>
+                        </template>
+                        <p v-else class="text-[12px] leading-snug text-gray-700">
+                            {{ f.advice_customer ?? f.explanation_customer }}
                         </p>
                     </div>
                 </section>
 
                 <footer class="vd-sheet-footer">
-                    <span>{{ footer }}</span>
-                    <span>1/2</span>
+                    <span v-if="showLogo">{{ footer }}</span>
                 </footer>
             </article>
 
-            <!-- Page 2 -->
-            <article class="vd-sheet">
+            <!-- Page 2, only when something is left for it -->
+            <article v-if="split < shown.length || progress || checklist.length || appendix" class="vd-sheet">
                 <header
                     class="flex items-center justify-between pb-3 border-b border-gray-200 text-[11px] text-gray-500"
                 >
@@ -260,8 +296,8 @@ const print = () => window.print()
                     <span>{{ t('Adviesbrief e-mailbeveiliging', 'Email security advice letter') }} · {{ date }}</span>
                 </header>
 
-                <section v-for="(b, bi) in bucketsFor(scan).slice(1)" :key="b.key" class="mt-5">
-                    <h2 class="font-bold tracking-tight text-lg text-gray-900">{{ bi + 2 }}. {{ b.label }}</h2>
+                <section v-for="(b, bi) in shown.slice(split)" :key="b.key" class="mt-5">
+                    <h2 class="font-bold tracking-tight text-lg text-gray-900">{{ split + bi + 1 }}. {{ b.label }}</h2>
                     <p v-if="!buckets[b.key].length" class="mt-1 text-[13px] text-gray-700">
                         {{ t('Geen punten.', 'No points.') }}
                     </p>
@@ -294,7 +330,7 @@ const print = () => window.print()
                     </ul>
                 </section>
 
-                <section class="mt-6 break-inside-avoid">
+                <section v-if="checklist.length" class="mt-6 break-inside-avoid">
                     <h2 class="font-bold tracking-tight text-lg text-gray-900">Checklist</h2>
                     <ul class="mt-2 grid grid-cols-2 gap-x-6 gap-y-1.5">
                         <li v-for="item in checklist" :key="item.id" class="flex gap-2 text-[12px] leading-snug">
@@ -363,8 +399,7 @@ const print = () => window.print()
                 </section>
 
                 <footer class="vd-sheet-footer">
-                    <span>{{ footer }}</span>
-                    <span>2/2</span>
+                    <span v-if="showLogo">{{ footer }}</span>
                 </footer>
             </article>
         </div>
@@ -400,14 +435,20 @@ const print = () => window.print()
     color: #6b7280;
 }
 
+/* Without the logo the letter is neutral: no footnote, and the empty footer only keeps its place. */
+.vd-sheet-footer:empty {
+    border-top-color: transparent;
+}
+
 @media print {
     @page {
         size: A4;
-        margin: 0;
+        margin: 14mm 16mm 12mm;
     }
 
     /* Only while the report is on screen: hide the app chrome and the demo switcher. */
-    :root:has(.vd-report) {
+    :root:has(.vd-report),
+    :root:has(.vd-report) :has(.vd-report) {
         background: #fff !important;
     }
     :root:has(.vd-report) nav[aria-label='Main'],
@@ -417,14 +458,14 @@ const print = () => window.print()
         display: none !important;
     }
 
+    /* The page margins replace the sheet padding, so a sheet that runs on keeps them on every page. */
     .vd-sheet {
+        width: auto;
         margin: 0;
+        padding: 0;
         border-radius: 0;
         box-shadow: none;
-        /* exactly one A4 page each; the letter is written to fit two */
-        height: 297mm;
-        min-height: 0;
-        overflow: hidden;
+        min-height: 271mm;
         break-after: page;
     }
 

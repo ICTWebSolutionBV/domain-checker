@@ -54,8 +54,8 @@ const C = {
 }
 
 const scoreTone = (score) => (score < 5 ? 'red' : score < 8 ? 'amber' : 'emerald')
-const severityTone = { critical: 'red', warning: 'amber', info: 'sky' }
-const severityRank = { critical: 0, warning: 1, info: 2 }
+const severityTone = { critical: 'red', warning: 'amber' }
+const severityRank = { critical: 0, warning: 1 }
 
 const font = (weight, px) => `${weight} ${px}px ${FONT}`
 
@@ -183,18 +183,19 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 /**
- * Top non-minor, non-ok findings, worst first, as one client sentence each.
- * Only info left means nothing to do: an info sentence alone reads as noise.
+ * The findings that count for the verdict (major critical and warning), worst first: the title plus the first
+ * sentence of the client advice. Info points stay out: their advice ("we will try again") means nothing on its own.
  */
 export function topActions(scan, n = 3) {
-    const open = (scan.findings ?? [])
-        .filter((f) => !f.is_minor && f.severity in severityRank && f.advice_customer)
+    return (scan.findings ?? [])
+        .filter((f) => !f.is_minor && f.severity in severityRank)
         .sort((a, b) => severityRank[a.severity] - severityRank[b.severity])
-    if (!open.some((f) => f.severity !== 'info')) return []
-    return open.slice(0, n).map((f) => ({
-        tone: severityTone[f.severity],
-        text: f.advice_customer.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? f.advice_customer,
-    }))
+        .slice(0, n)
+        .map((f) => ({
+            tone: severityTone[f.severity],
+            title: f.title,
+            advice: f.advice_customer?.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? f.advice_customer ?? '',
+        }))
 }
 
 let logoPromise = null
@@ -345,13 +346,9 @@ async function draw(scan, { logo: withLogo = showLogo.value } = {}) {
         ay += 50
         ctx.font = font(500, 30)
         ctx.fillStyle = C.emerald.text
-        ctx.fillText(
-            t('Alles staat goed ingesteld. Geen actie nodig.', 'Everything is set up correctly. No action needed.'),
-            PAD,
-            ay,
-        )
+        ctx.fillText(t('Niets dringends: de basis is in orde.', 'Nothing urgent: the basics are in order.'), PAD, ay)
     }
-    // Each action wraps to two lines at most; worst case (3 × 2) ends at ~952, above the footer rule.
+    // Each action is a title line plus at most one advice line; worst case (3 × 2) ends at ~945, above the footer rule.
     actions.forEach((a, i) => {
         ay += i ? 50 : 48
         const bx = PAD + 19
@@ -364,30 +361,35 @@ async function draw(scan, { logo: withLogo = showLogo.value } = {}) {
         ctx.textAlign = 'center'
         ctx.fillText(String(i + 1), bx, ay - 1)
         ctx.textAlign = 'left'
-        ctx.font = font(400, 29)
+        ctx.font = font(700, 29)
         ctx.fillStyle = C.ink
-        wrap(ctx, a.text, INNER - 56, 2).forEach((line, l) => {
-            if (l) ay += 37
-            ctx.fillText(line, PAD + 56, ay)
-        })
+        ctx.fillText(fit(ctx, a.title, INNER - 56), PAD + 56, ay)
+        // The advice only when it fits on its line: a cut-off sentence reads worse than the title alone.
+        if (a.advice && fitSize(ctx, a.advice, 400, 27, 23, INNER - 56) === a.advice) {
+            ay += 37
+            ctx.fillStyle = C.body
+            ctx.fillText(a.advice, PAD + 56, ay)
+        }
     })
 
-    // ── Footer ──
-    ctx.fillStyle = C.line
-    ctx.fillRect(PAD, 972, INNER, 2)
-    ctx.fillStyle = C.muted
-    ctx.fillText(
-        fitSize(
-            ctx,
-            `${t('Gecontroleerd door', 'Checked by')} ICTWebSolution B.V. · ${dateLabel(scan.scanned_at, 'short')} · help@ictwebsolution.nl`,
-            400,
-            26,
-            26,
-            INNER,
-        ),
-        PAD,
-        1020,
-    )
+    // ── Footer: who checked it; without the logo the image stays neutral ──
+    if (withLogo) {
+        ctx.fillStyle = C.line
+        ctx.fillRect(PAD, 972, INNER, 2)
+        ctx.fillStyle = C.muted
+        ctx.fillText(
+            fitSize(
+                ctx,
+                `${t('Gecontroleerd door', 'Checked by')} ICTWebSolution B.V. · ${dateLabel(scan.scanned_at, 'short')} · help@ictwebsolution.nl`,
+                400,
+                26,
+                26,
+                INNER,
+            ),
+            PAD,
+            1020,
+        )
+    }
 
     return new Promise((resolve, reject) =>
         canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('toBlob'))), 'image/png'),

@@ -302,7 +302,16 @@ const href = (view) => route('mail-check.demo', { variant: props.variant, scenar
                 </div>
 
                 <aside class="lg:sticky lg:top-20" :aria-label="t('Overname', 'Handover')">
-                    <Checklist :items="checklist" @toggle="toggleItem" />
+                    <Checklist
+                        :items="checklist"
+                        :note="
+                            t(
+                                'Wordt bij de scan opgeslagen (in deze demo alleen lokaal).',
+                                'Saved with the scan (local only in this demo).',
+                            )
+                        "
+                        @toggle="toggleItem"
+                    />
                 </aside>
             </div>
         </div>

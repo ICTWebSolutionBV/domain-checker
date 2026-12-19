@@ -1,7 +1,7 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
-import { CircleAlert, CircleCheck, RotateCw, Search, X } from '@lucide/vue'
+import { CircleAlert, CircleCheck, FileText, RotateCw, Search, TrendingUp, X } from '@lucide/vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import {
     checkKeys,
@@ -21,9 +21,14 @@ import RouteStepper from '@/Components/MailCheck/Plan/RouteStepper.vue'
 import FindingCard from '@/Components/MailCheck/Plan/FindingCard.vue'
 import MailFlow from '@/Components/MailCheck/Plan/MailFlow.vue'
 import ProtocolDetails from '@/Components/MailCheck/Plan/ProtocolDetails.vue'
-import { bucketsFor, bucketFindings, routeFor, stepKeyFor } from '@/Components/MailCheck/Plan/route.js'
+import Checklist from '@/Components/MailCheck/Plan/Checklist.vue'
+import HistoryCompare from '@/Components/MailCheck/Plan/HistoryCompare.vue'
+import HistoryPanel from '@/Components/MailCheck/Plan/HistoryPanel.vue'
+import ReportLetter from '@/Components/MailCheck/Plan/ReportLetter.vue'
+import ShareImageButton from '@/Components/MailCheck/ShareImageButton.vue'
+import { bucketsFor, bucketFindings, compareScans, routeFor, stepKeyFor } from '@/Components/MailCheck/Plan/route.js'
 
-// The mail check: variant D's advice route on live data (checklist, history and report follow in phase 3).
+// The mail check: variant D's advice route on live data, with the handover checklist, history and advice letter.
 const props = defineProps({
     domain: { type: String, default: null },
     lang: { type: String, default: 'en' },
@@ -32,8 +37,9 @@ const props = defineProps({
 const MAX_SELECTORS = 5
 setMailCheckLocale(props.lang)
 
-const { scan, status, message, start, stop, isDone } = useMailCheckScan()
+const { scan, status, message, saved, start, stop, isDone } = useMailCheckScan()
 const isScanning = computed(() => status.value === 'scanning')
+const isComplete = computed(() => status.value === 'done')
 
 // ── The URL is the state: ?domain=…&lang=…&selectors[]=…  (shareable, back button rescans) ──
 
@@ -98,6 +104,138 @@ function addSelector(name) {
 }
 const removeSelector = (name) => go({ selectors: request.value.selectors.filter((s) => s !== name) })
 
+// ── Checklist, history and advice letter ──
+// `saved` is the stored scan: shared by the team when logged in, kept for this browser (cookie) otherwise.
+// Without it (or once the current scan is removed) nothing is stored and the ticks live on this page only.
+
+const done = ref([])
+const checklistError = ref('')
+const history = ref([])
+const historyError = ref('')
+const scanId = ref(null)
+const isTeam = computed(() => saved.value?.scope === 'team')
+watch(saved, (s) => {
+    history.value = s?.history ?? []
+    scanId.value = s?.scan_id ?? null
+    historyError.value = ''
+    if (s) done.value = [...s.checklist_done]
+})
+
+const checklist = computed(() =>
+    (scan.value?.checklist ?? []).map((item) => ({ ...item, done: done.value.includes(item.id) })),
+)
+const checklistNote = computed(() => {
+    if (!isComplete.value) return ''
+    if (!scanId.value)
+        return t('Alleen op deze pagina; de vinkjes worden niet bewaard.', 'Only on this page; the ticks are not kept.')
+    return isTeam.value
+        ? t(
+              "Opgeslagen bij deze scan; collega's zien dezelfde vinkjes.",
+              'Saved with this scan; colleagues see the same ticks.',
+          )
+        : t('De vinkjes worden in deze browser bewaard.', 'The ticks are kept in this browser.')
+})
+
+let saving = Promise.resolve()
+function toggleItem(id) {
+    const flip = () => (done.value = done.value.includes(id) ? done.value.filter((d) => d !== id) : [...done.value, id])
+    flip()
+    checklistError.value = ''
+    const forScan = scanId.value
+    if (!forScan) return
+    // One request at a time, each with the ticks as they are by then, so the server ends on the latest state.
+    saving = saving.then(async () => {
+        if (scanId.value !== forScan) return
+        const ok = await send('PATCH', route('mail-check.checklist', forScan), { done: done.value })
+        if (!ok && scanId.value === forScan) {
+            flip()
+            checklistError.value = t(
+                'Het vinkje is niet opgeslagen. Probeer het opnieuw.',
+                'The tick was not saved. Please try again.',
+            )
+        }
+    })
+}
+
+async function removeScan(id) {
+    historyError.value = ''
+    // Team history is shared, so removing a colleague's scan asks first.
+    if (
+        isTeam.value &&
+        !window.confirm(t("Deze scan voor alle collega's verwijderen?", 'Remove this scan for all colleagues?'))
+    )
+        return
+    if (!(await send('DELETE', route('mail-check.destroy', id)))) {
+        historyError.value = t(
+            'De scan is niet verwijderd. Probeer het opnieuw.',
+            'The scan was not removed. Please try again.',
+        )
+        return
+    }
+    history.value = history.value.filter((h) => h.id !== id)
+    if (id === scanId.value) scanId.value = null
+}
+
+async function send(method, url, body) {
+    const token = document.querySelector('meta[name="csrf-token"]')?.content
+    try {
+        const res = await fetch(url, {
+            method,
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                ...(token ? { 'X-CSRF-TOKEN': token } : {}),
+            },
+            body: body && JSON.stringify(body),
+        })
+        return res.ok
+    } catch {
+        return false
+    }
+}
+
+// ponytail: the stored `changes` lines of the entry after a removed one still describe the step from the removed
+// scan until the page is scanned again; rebuild them client-side if that ever confuses someone.
+const sinceFirst = computed(() =>
+    history.value.length > 1 ? compareScans(history.value, history.value[0].id, history.value.at(-1).id) : null,
+)
+const previousScan = computed(() => {
+    const previous = history.value.filter((h) => h.id !== scanId.value).at(-1)
+    if (!previous || !scan.value) return null
+    const day = (iso) => new Date(iso).setHours(0, 0, 0, 0)
+    const days = Math.round((day(scan.value.scanned_at) - day(previous.scanned_at)) / 86400000)
+    if (days <= 0) return t('vorige scan eerder vandaag', 'previous scan earlier today')
+    if (days === 1) return t('vorige scan 1 dag eerder', 'previous scan 1 day earlier')
+    return t(`vorige scan ${days} dagen eerder`, `previous scan ${days} days earlier`)
+})
+
+// The letter is a view of this page, not a route: the scan stays and Back returns to the same spot.
+const showReport = ref(false)
+const reportEl = ref(null)
+const letterBtn = ref(null)
+let scrollBack = 0
+async function openReport() {
+    scrollBack = window.scrollY
+    showReport.value = true
+    await nextTick()
+    window.scrollTo(0, 0)
+    reportEl.value?.focus({ preventScroll: true })
+}
+async function closeReport() {
+    showReport.value = false
+    await nextTick()
+    window.scrollTo(0, scrollBack)
+    letterBtn.value?.focus({ preventScroll: true })
+}
+
+watch(isScanning, (on) => {
+    if (!on) return
+    done.value = []
+    checklistError.value = ''
+    showReport.value = false
+})
+
 // ── Presentation (same as variant D) ──
 
 const MODE_KEY = 'mailcheck-mode'
@@ -155,7 +293,17 @@ const problem = computed(() => {
             :title="scan ? t(`Mailcheck ${scan.domain}`, `Mail check ${scan.domain}`) : t('Mailcheck', 'Mail check')"
         />
 
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-16">
+        <div
+            v-if="showReport && scan"
+            ref="reportEl"
+            tabindex="-1"
+            class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-16 print:p-0 outline-none"
+        >
+            <ReportLetter :scan="scan" :history="history" :checklist="checklist" @back="closeReport" />
+        </div>
+
+        <!-- v-show keeps the page (open details, history selection) while the letter is shown -->
+        <div v-show="!showReport" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-16">
             <!-- Intro, language and search -->
             <div class="flex items-start justify-between gap-4">
                 <div class="min-w-0">
@@ -278,12 +426,26 @@ const problem = computed(() => {
                         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                             {{ t('Gescand', 'Scanned') }} {{ formatScanDate(scan.scanned_at) }}
                             <template v-if="seconds"> · {{ seconds }} s</template>
+                            <template v-if="previousScan"> · {{ previousScan }}</template>
                         </p>
                     </div>
-                    <button type="button" class="ui-btn ui-btn-secondary" :disabled="isScanning" @click="rescan">
-                        <RotateCw :class="['w-4 h-4', isScanning && 'animate-spin']" aria-hidden="true" />
-                        {{ t('Opnieuw scannen', 'Scan again') }}
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" class="ui-btn ui-btn-secondary" :disabled="isScanning" @click="rescan">
+                            <RotateCw :class="['w-4 h-4', isScanning && 'animate-spin']" aria-hidden="true" />
+                            {{ t('Opnieuw scannen', 'Scan again') }}
+                        </button>
+                        <ShareImageButton :scan="scan" :disabled="!isComplete" />
+                        <button
+                            ref="letterBtn"
+                            type="button"
+                            class="ui-btn ui-btn-primary"
+                            :disabled="!isComplete"
+                            @click="openReport"
+                        >
+                            <FileText class="w-4 h-4" aria-hidden="true" />
+                            {{ t('Adviesbrief', 'Advice letter') }}
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Overview + mode switch -->
@@ -356,114 +518,176 @@ const problem = computed(() => {
                     <ProtocolPills :scan="scan" :is-done="isDone" anchor-prefix="mc" />
                 </section>
 
-                <div class="mt-6 space-y-6 min-w-0">
-                    <RouteStepper :scan="scan" :is-done="isDone" :mode="mode" />
-
-                    <!-- Findings by step -->
-                    <section aria-labelledby="mc-todo">
-                        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-                            <h2 id="mc-todo" class="font-bold tracking-tight text-xl text-gray-900 dark:text-white">
-                                {{ t('Wat moet er gebeuren', 'What needs to happen') }}
-                            </h2>
-                            <label
-                                v-if="scan.minor_count"
-                                class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 cursor-pointer"
-                            >
-                                <input v-model="showMinor" type="checkbox" class="h-4 w-4 accent-indigo-600" />
-                                {{ t('Toon ook kleine punten', 'Also show minor points') }} ({{ scan.minor_count }})
-                            </label>
-                        </div>
-
-                        <p
-                            v-if="isScanning"
-                            class="ui-panel-muted px-4 py-3 text-sm text-gray-500 dark:text-gray-400 mb-4"
+                <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] items-start">
+                    <div class="space-y-6 min-w-0">
+                        <!-- Before / after, up front -->
+                        <section
+                            v-if="sinceFirst"
+                            class="ui-card p-5 sm:p-6 border-emerald-200 dark:border-emerald-900"
+                            aria-labelledby="mc-since"
                         >
-                            {{
-                                t(
-                                    'Bevindingen verschijnen zodra de controles klaar zijn…',
-                                    'Findings appear as soon as the checks are done…',
-                                )
-                            }}
-                        </p>
-
-                        <div class="space-y-6">
-                            <div v-for="(b, bi) in shownBuckets" :key="b.key">
-                                <div class="flex items-center gap-2 mb-2">
-                                    <span
-                                        :class="[
-                                            'flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold',
-                                            bi === 0
-                                                ? 'bg-indigo-600 text-white'
-                                                : 'bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-200',
-                                        ]"
-                                        aria-hidden="true"
-                                        >{{ bi + 1 }}</span
-                                    >
-                                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ b.label }}</h3>
-                                    <span class="text-xs text-gray-500 dark:text-gray-400">
-                                        {{ buckets[b.key].length }} · {{ b.hint }}
-                                    </span>
-                                </div>
-                                <div v-if="buckets[b.key].length" class="space-y-3">
-                                    <FindingCard
-                                        v-for="f in buckets[b.key]"
-                                        :key="f.id"
-                                        :finding="f"
-                                        :mode="mode"
-                                        :step="stepLabel(f)"
-                                    />
-                                </div>
-                                <p
-                                    v-else-if="!isScanning"
-                                    class="rounded-xl border border-dashed border-hairline px-4 py-3 text-sm text-gray-500 dark:text-gray-400"
+                            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+                                <h2
+                                    id="mc-since"
+                                    class="font-bold tracking-tight text-xl text-gray-900 dark:text-white flex items-center gap-2"
                                 >
-                                    {{
-                                        bi === 0
-                                            ? t(
-                                                  'Niets dat nu direct moet gebeuren.',
-                                                  'Nothing needs to be done right away.',
-                                              )
-                                            : t('Geen punten.', 'No points.')
-                                    }}
-                                </p>
+                                    <TrendingUp class="w-5 h-5 text-emerald-600" aria-hidden="true" />
+                                    {{ t('Sinds de eerste scan', 'Since the first scan') }}
+                                </h2>
+                                <a
+                                    href="#vd-history"
+                                    class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+                                    >{{ t('Alle scans vergelijken', 'Compare all scans') }}</a
+                                >
                             </div>
-                        </div>
+                            <HistoryCompare :cmp="sinceFirst" />
+                        </section>
 
-                        <details v-if="okFindings.length" class="mt-6 ui-card px-5 py-3 group">
-                            <summary
-                                class="cursor-pointer text-sm font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-2"
-                            >
-                                <CircleCheck class="w-4 h-4" aria-hidden="true" />
-                                {{ t('Wat al goed is', 'Already in good shape') }} ({{ okFindings.length }})
-                            </summary>
-                            <ul class="mt-2 space-y-1.5 pb-1">
-                                <li
-                                    v-for="f in okFindings"
-                                    :key="f.id"
-                                    class="text-sm text-gray-700 dark:text-gray-200"
+                        <RouteStepper :scan="scan" :is-done="isDone" :mode="mode" />
+
+                        <!-- Findings by step -->
+                        <section aria-labelledby="mc-todo">
+                            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                                <h2 id="mc-todo" class="font-bold tracking-tight text-xl text-gray-900 dark:text-white">
+                                    {{ t('Wat moet er gebeuren', 'What needs to happen') }}
+                                </h2>
+                                <label
+                                    v-if="scan.minor_count"
+                                    class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 cursor-pointer"
                                 >
-                                    <span class="font-medium">{{ f.title }}</span>
-                                    <span class="text-gray-500 dark:text-gray-400">
-                                        ·
-                                        {{
-                                            mode === 'klant' ? f.explanation_customer || f.explanation : f.explanation
-                                        }}</span
+                                    <input v-model="showMinor" type="checkbox" class="h-4 w-4 accent-indigo-600" />
+                                    {{ t('Toon ook kleine punten', 'Also show minor points') }} ({{ scan.minor_count }})
+                                </label>
+                            </div>
+
+                            <p
+                                v-if="isScanning"
+                                class="ui-panel-muted px-4 py-3 text-sm text-gray-500 dark:text-gray-400 mb-4"
+                            >
+                                {{
+                                    t(
+                                        'Bevindingen verschijnen zodra de controles klaar zijn…',
+                                        'Findings appear as soon as the checks are done…',
+                                    )
+                                }}
+                            </p>
+
+                            <div class="space-y-6">
+                                <div v-for="(b, bi) in shownBuckets" :key="b.key">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <span
+                                            :class="[
+                                                'flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold',
+                                                bi === 0
+                                                    ? 'bg-indigo-600 text-white'
+                                                    : 'bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-200',
+                                            ]"
+                                            aria-hidden="true"
+                                            >{{ bi + 1 }}</span
+                                        >
+                                        <h3 class="text-base font-semibold text-gray-900 dark:text-white">
+                                            {{ b.label }}
+                                        </h3>
+                                        <span class="text-xs text-gray-500 dark:text-gray-400">
+                                            {{ buckets[b.key].length }} · {{ b.hint }}
+                                        </span>
+                                    </div>
+                                    <div v-if="buckets[b.key].length" class="space-y-3">
+                                        <FindingCard
+                                            v-for="f in buckets[b.key]"
+                                            :key="f.id"
+                                            :finding="f"
+                                            :mode="mode"
+                                            :step="stepLabel(f)"
+                                        />
+                                    </div>
+                                    <p
+                                        v-else-if="!isScanning"
+                                        class="rounded-xl border border-dashed border-hairline px-4 py-3 text-sm text-gray-500 dark:text-gray-400"
                                     >
-                                </li>
-                            </ul>
-                        </details>
-                    </section>
+                                        {{
+                                            bi === 0
+                                                ? t(
+                                                      'Niets dat nu direct moet gebeuren.',
+                                                      'Nothing needs to be done right away.',
+                                                  )
+                                                : t('Geen punten.', 'No points.')
+                                        }}
+                                    </p>
+                                </div>
+                            </div>
 
-                    <MailFlow v-if="status === 'done'" :scan="scan" :mode="mode" :show-add="false" />
+                            <details v-if="okFindings.length" class="mt-6 ui-card px-5 py-3 group">
+                                <summary
+                                    class="cursor-pointer text-sm font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-2"
+                                >
+                                    <CircleCheck class="w-4 h-4" aria-hidden="true" />
+                                    {{ t('Wat al goed is', 'Already in good shape') }} ({{ okFindings.length }})
+                                </summary>
+                                <ul class="mt-2 space-y-1.5 pb-1">
+                                    <li
+                                        v-for="f in okFindings"
+                                        :key="f.id"
+                                        class="text-sm text-gray-700 dark:text-gray-200"
+                                    >
+                                        <span class="font-medium">{{ f.title }}</span>
+                                        <span class="text-gray-500 dark:text-gray-400">
+                                            ·
+                                            {{
+                                                mode === 'klant'
+                                                    ? f.explanation_customer || f.explanation
+                                                    : f.explanation
+                                            }}</span
+                                        >
+                                    </li>
+                                </ul>
+                            </details>
+                        </section>
 
-                    <ProtocolDetails
-                        :scan="scan"
-                        :mode="mode"
-                        :is-done="isDone"
-                        :selectors="request.selectors"
-                        @add-selector="addSelector"
-                        @remove-selector="removeSelector"
-                    />
+                        <MailFlow v-if="status === 'done'" :scan="scan" :mode="mode" :show-add="false" />
+
+                        <ProtocolDetails
+                            :scan="scan"
+                            :mode="mode"
+                            :is-done="isDone"
+                            :selectors="request.selectors"
+                            @add-selector="addSelector"
+                            @remove-selector="removeSelector"
+                        />
+
+                        <HistoryPanel
+                            v-if="history.length"
+                            :history="history"
+                            removable
+                            :note="
+                                isTeam
+                                    ? t('Gedeeld met collega\'s.', 'Shared with colleagues.')
+                                    : t(
+                                          'Uw scans worden in deze browser onthouden (cookie). Met het kruisje verwijdert u een scan.',
+                                          'Your scans are remembered in this browser (cookie). Use the cross to remove a scan.',
+                                      )
+                            "
+                            :error="historyError"
+                            @remove="removeScan"
+                        />
+                    </div>
+
+                    <aside class="lg:sticky lg:top-20" :aria-label="t('Overname', 'Handover')">
+                        <Checklist
+                            :items="isComplete ? checklist : []"
+                            :note="checklistNote"
+                            :error="checklistError"
+                            :empty="
+                                isComplete
+                                    ? ''
+                                    : t(
+                                          'De checklist verschijnt zodra de scan klaar is.',
+                                          'The checklist appears once the scan is complete.',
+                                      )
+                            "
+                            @toggle="toggleItem"
+                        />
+                    </aside>
                 </div>
             </div>
         </div>

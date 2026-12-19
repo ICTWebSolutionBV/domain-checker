@@ -65,6 +65,29 @@ return [
         'good_quarantine' => 'Forged mail from @:domain ends up in the spam folder at recipients.',
     ],
 
+    // Handover checklist: tasks only. :record is a whole record, for example @ TXT "v=spf1 -all".
+    'checklist' => [
+        'provider' => 'Mail currently runs through :provider. Only switch mailboxes and MX records once the new environment is ready.',
+        'sender' => ':service sends mail on behalf of the domain: keep :include in the new SPF record.',
+        'unknown' => 'Find out who sends mail via :item: keep it or remove it.',
+        'dkim' => 'Set up DKIM again after the move (found now: :selectors).',
+        'dkim_missing' => 'Turn on DKIM at the mail provider and publish its keys in DNS.',
+        'dmarc_start' => 'Set DMARC to p=none with a rua address and move to p=quarantine after 2 to 4 weeks.',
+        'dmarc_keep' => 'Keep the DMARC policy at p=:policy and check the rua address.',
+        'mta_sts' => 'Update the MTA-STS policy as soon as the MX records change, or mail to this domain may be refused.',
+        'dns' => 'DNS is hosted at :dns: arrange access before any records change.',
+        'dnssec' => 'DNSSEC is on: when DNS moves, update the DS record at the registrar first.',
+        'registrar' => 'The registrar is :registrar: request the transfer code if the domain moves too.',
+        'parked' => 'Set :record',
+    ],
+
+    // Changes between two stored scans; :title is the title of a finding.
+    'history' => [
+        'first' => 'First scan',
+        'fixed' => 'Fixed: :title',
+        'new' => 'New: :title',
+    ],
+
     'findings' => [
         // ── SPF ──────────────────────────────────────────────────────────
         'spf_missing' => [
