@@ -1,7 +1,7 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
-import { Plus, X } from '@lucide/vue'
+import { Plus, RotateCw, X } from '@lucide/vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import { formatScanDate, icons, toneClasses, verdictMeta } from '@/composables/useMailCheckMeta'
 import { setMailCheckLocale, t } from '@/composables/useMailCheckI18n'
@@ -35,6 +35,13 @@ function remove(m) {
     if (!confirm(t(`${m.domain} niet meer bewaken?`, `Stop monitoring ${m.domain}?`))) return
     router.delete(route('mail-monitoring.destroy', { monitor: m.id, lang: props.lang }), { preserveScroll: true })
 }
+const scanning = ref(null)
+const scanNow = (m) =>
+    router.post(
+        route('mail-monitoring.scan', { monitor: m.id, lang: props.lang }),
+        {},
+        { preserveScroll: true, onStart: () => (scanning.value = m.id), onFinish: () => (scanning.value = null) },
+    )
 const checkUrl = (domain) => route('mail-check', { domain, lang: props.lang })
 </script>
 
@@ -186,20 +193,40 @@ const checkUrl = (domain) => route('mail-check', { domain, lang: props.lang })
                             </span>
                         </template>
                         <span v-else class="text-sm text-gray-500 dark:text-gray-400">
-                            {{ t('Nog niet gescand, eerste run vannacht', 'Not scanned yet, first run tonight') }}
+                            {{
+                                t(
+                                    'Nog niet gescand: vannacht, of nu met de knop',
+                                    'Not scanned yet: tonight, or now with the button',
+                                )
+                            }}
                         </span>
                     </div>
                     <p v-if="m.last_checked_at" class="text-xs text-gray-500 dark:text-gray-400 sm:w-40">
                         {{ t('Gecontroleerd', 'Checked') }} {{ formatScanDate(m.last_checked_at) }}
                     </p>
-                    <button
-                        type="button"
-                        class="self-start sm:self-center shrink-0 rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-red-600 dark:hover:bg-gray-800 focus-visible:outline-2 focus-visible:outline-indigo-500"
-                        :aria-label="t(`${m.domain} verwijderen`, `Remove ${m.domain}`)"
-                        @click="remove(m)"
-                    >
-                        <X class="w-4 h-4" aria-hidden="true" />
-                    </button>
+                    <div class="flex items-center gap-1 self-start sm:self-center shrink-0">
+                        <button
+                            type="button"
+                            class="ui-btn ui-btn-secondary ui-btn-sm"
+                            :disabled="scanning !== null"
+                            :aria-label="t(`${m.domain} nu scannen`, `Scan ${m.domain} now`)"
+                            @click="scanNow(m)"
+                        >
+                            <RotateCw
+                                :class="['w-3.5 h-3.5', scanning === m.id && 'animate-spin']"
+                                aria-hidden="true"
+                            />
+                            {{ scanning === m.id ? t('Bezig…', 'Scanning…') : t('Nu scannen', 'Scan now') }}
+                        </button>
+                        <button
+                            type="button"
+                            class="self-start sm:self-center shrink-0 rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-red-600 dark:hover:bg-gray-800 focus-visible:outline-2 focus-visible:outline-indigo-500"
+                            :aria-label="t(`${m.domain} verwijderen`, `Remove ${m.domain}`)"
+                            @click="remove(m)"
+                        >
+                            <X class="w-4 h-4" aria-hidden="true" />
+                        </button>
+                    </div>
                 </li>
             </ul>
         </div>

@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Support\DomainName;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -69,6 +70,14 @@ class MailMonitorController extends Controller
         }
 
         return back()->with(['added' => count($new), 'skipped' => $skipped]);
+    }
+
+    /** Scan one domain now, through the nightly command, so the baseline, alerts and team history work the same. */
+    public function scan(MailMonitor $monitor): RedirectResponse
+    {
+        Artisan::call('mail-check:monitor', ['--domain' => $monitor->domain]);
+
+        return back();
     }
 
     public function destroy(MailMonitor $monitor): RedirectResponse

@@ -411,6 +411,15 @@ export const verdictMeta = (key) => verdicts[key] ?? verdicts.attention
 export const checkMeta = (key) => checks.find((c) => c.key === key)
 export const toneClasses = (tone) => tones[tone] ?? tones.gray
 
+/** DD-MM-YYYY in both languages, for footers: "19-12-2026". */
+export const formatShortDate = (iso) =>
+    new Intl.DateTimeFormat('nl-NL', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        timeZone: 'Europe/Amsterdam',
+    }).format(iso ? new Date(iso) : new Date())
+
 /** Format an ISO timestamp the way the spec shows it: "18 dec 2026 20:14". */
 export function formatScanDate(iso) {
     if (!iso) return ''

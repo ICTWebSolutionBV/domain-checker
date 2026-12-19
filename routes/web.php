@@ -111,6 +111,7 @@ Route::middleware('auth')->group(function () {
     // Mail-security monitoring: staff enter the domains; `mail-check:monitor` scans them nightly.
     Route::get('/mail/monitoring', [MailMonitorController::class, 'index'])->name('mail-monitoring');
     Route::post('/mail/monitoring', [MailMonitorController::class, 'store'])->name('mail-monitoring.store');
+    Route::post('/mail/monitoring/{monitor}/scan', [MailMonitorController::class, 'scan'])->middleware('throttle:20,1')->name('mail-monitoring.scan');
     Route::delete('/mail/monitoring/{monitor}', [MailMonitorController::class, 'destroy'])->name('mail-monitoring.destroy');
     // Global, like the registrar credential: admins only.
     Route::put('/settings/monitoring', [SettingsController::class, 'updateMonitoring'])

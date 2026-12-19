@@ -118,7 +118,7 @@ In `screenshots/fase-3/`:
 ## Niet getest
 
 - Safari en Firefox. De verdeling van de brief over pagina 1 en 2 is gemeten in Chrome.
-- Afdrukken via het echte printvenster van de browser; de PDF's komen uit Playwright.
+- De knop "PDF downloaden" maakt de PDF in de browser (de pagina's zijn afbeeldingen, tekst is niet te selecteren). Ctrl+P werkt nog via het printvenster van de browser.
 - De historie op productie (de tabel komt er pas bij de deploy).
 
 ## Besluiten van Kay na de eerste demo
