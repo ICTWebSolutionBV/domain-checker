@@ -65,6 +65,29 @@ return [
         'good_quarantine' => 'Vervalste mail van @:domain komt bij ontvangers in de spammap.',
     ],
 
+    // Overname-checklist: alleen taken. :record is een volledig record, bijvoorbeeld @ TXT "v=spf1 -all".
+    'checklist' => [
+        'provider' => 'Mail loopt nu via :provider. Zet mailboxen en MX-records pas om als de nieuwe omgeving klaarstaat.',
+        'sender' => ':service mailt namens het domein: neem :include mee in het nieuwe SPF-record.',
+        'unknown' => 'Zoek uit wie via :item mailt: meenemen of verwijderen.',
+        'dkim' => 'Stel DKIM opnieuw in na de overstap (nu gevonden: :selectors).',
+        'dkim_missing' => 'Zet DKIM aan bij de mailprovider en plaats de sleutels in DNS.',
+        'dmarc_start' => 'Zet DMARC op p=none met een rua-adres en ga na 2 tot 4 weken naar p=quarantine.',
+        'dmarc_keep' => 'Houd het DMARC-beleid op p=:policy en controleer het rua-adres.',
+        'mta_sts' => 'Werk het MTA-STS-beleid bij zodra de MX-records veranderen; anders kan mail aan dit domein worden geweigerd.',
+        'dns' => 'DNS staat bij :dns: regel toegang voordat er records veranderen.',
+        'dnssec' => 'DNSSEC staat aan: pas bij een DNS-verhuizing eerst het DS-record bij de registrar aan.',
+        'registrar' => 'Registrar is :registrar: vraag de verhuiscode op als het domein meegaat.',
+        'parked' => 'Zet :record',
+    ],
+
+    // Wijzigingen tussen twee opgeslagen scans; :title is de titel van een bevinding.
+    'history' => [
+        'first' => 'Eerste scan',
+        'fixed' => 'Opgelost: :title',
+        'new' => 'Nieuw: :title',
+    ],
+
     'findings' => [
         // ── SPF ──────────────────────────────────────────────────────────
         'spf_missing' => [

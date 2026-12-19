@@ -119,6 +119,7 @@ final class MailCheckService
             'findings' => $findings,
             'senders' => $this->posture->senders($mx, $spf, $dkim),
         ];
+        $scan['checklist'] = HandoverChecklist::for($scan);
         $scan['duration_ms'] = (int) round((hrtime(true) - $started) / 1e6);
 
         $emit(['type' => 'done', 'scan' => $scan]);

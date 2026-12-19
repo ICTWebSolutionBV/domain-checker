@@ -1,15 +1,19 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { History } from '@lucide/vue'
+import { CircleAlert, History, X } from '@lucide/vue'
 import { formatScanDate, verdictMeta, toneClasses } from '@/composables/useMailCheckMeta'
 import { t } from '@/composables/useMailCheckI18n'
 import HistoryCompare from './HistoryCompare.vue'
 import { compareScans, fmtScore } from './route.js'
 
-// Score sparkline plus a two-scan selector with the comparison below.
+// Score sparkline plus a two-scan selector with the comparison below; `removable` adds a cross per scan.
 const props = defineProps({
     history: { type: Array, required: true },
+    removable: { type: Boolean, default: false },
+    note: { type: String, default: '' },
+    error: { type: String, default: '' },
 })
+const emit = defineEmits(['remove'])
 
 const selected = ref([])
 watch(
@@ -50,7 +54,10 @@ const line = computed(() => points.value.map((p) => `${p.x},${p.y}`).join(' '))
             <History class="w-5 h-5 text-indigo-500" aria-hidden="true" />
             {{ t('Historie', 'History') }}
         </h2>
-        <p class="ui-help mt-1">{{ t('Kies twee scans om ze te vergelijken.', 'Pick two scans to compare them.') }}</p>
+        <p v-if="note" class="ui-help mt-1">{{ note }}</p>
+        <p v-if="history.length > 1" class="ui-help mt-1">
+            {{ t('Kies twee scans om ze te vergelijken.', 'Pick two scans to compare them.') }}
+        </p>
 
         <svg v-if="history.length > 1" :viewBox="`0 0 ${W} ${H}`" class="w-full max-w-md h-16 mt-4" aria-hidden="true">
             <polyline :points="line" fill="none" stroke-width="2" class="stroke-indigo-500" stroke-linejoin="round" />
@@ -67,12 +74,13 @@ const line = computed(() => points.value.map((p) => `${p.x},${p.y}`).join(' '))
         </svg>
 
         <ul class="mt-3 flex gap-2 overflow-x-auto pb-1" aria-label="Scans">
-            <li v-for="h in history" :key="h.id" class="shrink-0">
+            <li v-for="h in history" :key="h.id" class="shrink-0 relative">
                 <button
                     type="button"
                     :aria-pressed="selected.includes(h.id)"
                     :class="[
                         'text-left rounded-xl border px-3 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500',
+                        removable && 'pr-8',
                         selected.includes(h.id)
                             ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 dark:border-indigo-700'
                             : 'border-hairline hover:bg-gray-50 dark:hover:bg-gray-800/50',
@@ -91,16 +99,30 @@ const line = computed(() => points.value.map((p) => `${p.x},${p.y}`).join(' '))
                         }}</span>
                     </span>
                 </button>
+                <button
+                    v-if="removable"
+                    type="button"
+                    :aria-label="`${t('Deze scan verwijderen', 'Remove this scan')}: ${formatScanDate(h.scanned_at)}`"
+                    :title="t('Deze scan verwijderen', 'Remove this scan')"
+                    class="absolute top-1.5 right-1.5 rounded-md p-1 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 dark:hover:text-red-400 focus-visible:outline-2 focus-visible:outline-indigo-500 focus-visible:text-red-600"
+                    @click="emit('remove', h.id)"
+                >
+                    <X class="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
             </li>
         </ul>
+        <p v-if="error" role="alert" class="mt-2 flex items-center gap-2 text-sm text-red-700 dark:text-red-300">
+            <CircleAlert class="w-4 h-4 shrink-0" aria-hidden="true" />
+            {{ error }}
+        </p>
 
         <div class="mt-5 pt-5 border-t border-hairline">
             <HistoryCompare v-if="cmp" :cmp="cmp" all-rows />
             <p v-else-if="history.length === 1" class="text-sm text-gray-600 dark:text-gray-300">
                 {{
                     t(
-                        'Dit is de eerste scan. Na een volgende scan ziet u hier wat er veranderd is.',
-                        'This is the first scan. After the next scan you will see what has changed here.',
+                        'Zodra de uitkomst verandert, ziet u hier de vergelijking.',
+                        'Once the result changes, the comparison appears here.',
                     )
                 }}
             </p>

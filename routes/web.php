@@ -76,6 +76,9 @@ Route::post('/dns/lookup', [BulkDnsController::class, 'lookup'])->middleware('th
 // Mail security check
 Route::get('/mail', [MailCheckController::class, 'index'])->name('mail-check');
 Route::get('/mail/check', [MailCheckController::class, 'check'])->middleware('throttle:mail-check')->name('mail-check.run');
+// Stored scans: the team's when logged in, the guest's own (mail_visitor cookie) otherwise; the controller checks which.
+Route::patch('/mail/scans/{mailScan}/checklist', [MailCheckController::class, 'checklist'])->middleware('throttle:60,1')->name('mail-check.checklist');
+Route::delete('/mail/scans/{mailScan}', [MailCheckController::class, 'destroy'])->middleware('throttle:60,1')->name('mail-check.destroy');
 
 // Mail-security design variants with fixture data (no DNS involved), local only.
 if (app()->environment('local')) {

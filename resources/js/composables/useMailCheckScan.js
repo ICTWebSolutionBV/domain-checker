@@ -4,11 +4,13 @@ import { ref, onScopeDispose } from 'vue'
  * Runs one mail scan against GET /mail/check (server-sent events, see MailCheckController) and
  * builds up a `scan` object shaped like the demo fixtures while the checks arrive.
  *
- *   const { scan, status, message, start, stop, isDone } = useMailCheckScan()
+ *   const { scan, status, message, saved, start, stop, isDone } = useMailCheckScan()
  *   start({ domain, lang, selectors })
  *
  * status: idle | scanning | done | invalid (422) | limited (429) | failed (stream or server error) | stopped (by the user, partial result).
  * `scan` stays set after a failure, so whatever arrived can still be shown.
+ * `saved` is the `saved` event that follows `done` when the scan was stored ({ scan_id, scope, checklist_done, history };
+ * scope "team" when logged in, "visitor" for a browser's own history), null until it arrives.
  *
  * fetch() instead of EventSource: only fetch exposes the HTTP status, and the page needs to tell a
  * rejected domain (422) and a rate limit (429) from a dropped connection.
@@ -32,6 +34,7 @@ export function useMailCheckScan() {
     const scan = ref(null)
     const status = ref('idle')
     const message = ref('')
+    const saved = ref(null)
     let controller = null
 
     onScopeDispose(() => controller?.abort())
@@ -68,6 +71,8 @@ export function useMailCheckScan() {
         } else if (ev.type === 'done') {
             scan.value = { ...scan.value, ...ev.scan }
             status.value = 'done'
+        } else if (ev.type === 'saved') {
+            saved.value = ev
         } else if (ev.type === 'error') {
             message.value = ev.message ?? ''
             status.value = 'failed'
@@ -80,6 +85,7 @@ export function useMailCheckScan() {
         const { signal } = controller
 
         scan.value = null
+        saved.value = null
         message.value = ''
         status.value = 'scanning'
 
@@ -131,5 +137,5 @@ export function useMailCheckScan() {
         if (status.value === 'scanning') status.value = scan.value ? 'stopped' : 'idle'
     }
 
-    return { scan, status, message, start, stop, isDone: (key) => !!scan.value?.checks[key] }
+    return { scan, status, message, saved, start, stop, isDone: (key) => !!scan.value?.checks[key] }
 }

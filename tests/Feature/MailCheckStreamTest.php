@@ -2,19 +2,25 @@
 
 namespace Tests\Feature;
 
+use App\Models\MailScan;
+use App\Models\User;
 use App\Services\MailCheck\CheckResult;
 use App\Services\MailCheck\Dns\DnsAnswer;
 use App\Services\MailCheck\Dns\DnsStatus;
 use App\Services\MailCheck\Dns\Resolver;
 use App\Services\PublicNetworkGuard;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Tests\Support\FakeResolver;
 use Tests\TestCase;
 
 class MailCheckStreamTest extends TestCase
 {
+    use RefreshDatabase;
+
     private FakeResolver $dns;
 
     protected function setUp(): void
@@ -62,12 +68,12 @@ class MailCheckStreamTest extends TestCase
     {
         $events = $this->events('/mail/check?domain=https://www.Voorbeeld.nl/contact&lang=nl&selectors[]=eigen');
 
-        $this->assertSame(['start', ...array_fill(0, 8, 'check'), 'done'], array_column($events, 'type'));
+        $this->assertSame(['start', ...array_fill(0, 8, 'check'), 'done', 'saved'], array_column($events, 'type'));
         $this->assertSame('voorbeeld.nl', $events[0]['domain']);
         $this->assertSame(['mx', 'spf', 'dmarc', 'dkim', 'mta_sts', 'tls_rpt', 'bimi', 'dnssec'], array_column(array_slice($events, 1, 8), 'key'));
 
         $this->assertSame(array_fill(0, 8, false), array_column(array_slice($events, 1, 8), 'is_parked'));
-        $scan = end($events)['scan'];
+        $scan = self::done($events);
         $this->assertSame(['spf', 'dmarc', 'dkim', 'mx', 'mta_sts', 'tls_rpt', 'bimi', 'dnssec'], array_keys($scan['checks']));
         // SPF 25 + DMARC 17.5 (p=none) + DKIM 25 + MTA-STS 0 + BIMI 0 + DNSSEC 2.5 (off) = 70 of 100.
         $this->assertSame(7.0, (float) $scan['score']);
@@ -94,6 +100,170 @@ class MailCheckStreamTest extends TestCase
 
         $counts = array_count_values(array_column(array_filter($scan['findings'], fn ($f) => ! $f['is_minor']), 'severity'));
         $this->assertSame($counts['warning'] ?? 0, $scan['counts']['warning']);
+
+        // Mailchimp only signs (DKIM), so it is no SPF task.
+        $this->assertSame(['provider', 'sender:mailerlite', 'unknown:spf.onbekend.example', 'dkim', 'dmarc'], array_column($scan['checklist'], 'id'));
+    }
+
+    public function test_a_guest_scan_sets_the_visitor_cookie_and_is_stored_for_that_visitor(): void
+    {
+        $response = $this->get('/mail/check?domain=voorbeeld.nl', ['Accept' => 'text/event-stream']);
+        preg_match_all('/^data: (.*)$/m', $response->streamedContent(), $m);
+        $saved = json_decode(end($m[1]), true);
+
+        $response->assertCookie('mail_visitor');
+        $cookie = collect($response->headers->getCookies())->first(fn ($c) => $c->getName() === 'mail_visitor');
+        $this->assertSame([true, 'lax'], [$cookie->isHttpOnly(), $cookie->getSameSite()]);
+        $this->assertGreaterThan(now()->addDays(364)->timestamp, $cookie->getExpiresTime());
+
+        $row = MailScan::sole();
+        $this->assertSame([hash('sha256', $response->getCookie('mail_visitor')->getValue()), null], [$row->visitor_hash, $row->user_id]);
+        $this->assertSame(['saved', 'visitor', $row->id, ['First scan']], [$saved['type'], $saved['scope'], $saved['scan_id'], $saved['history'][0]['changes']]);
+    }
+
+    public function test_history_and_dedupe_stay_within_one_scope(): void
+    {
+        $team = $this->actingAs(User::factory()->create())->saved('/mail/check?domain=voorbeeld.nl');
+        $this->app['auth']->forgetGuards();
+
+        $a = $this->withCookie('mail_visitor', 'gast-a')->saved('/mail/check?domain=voorbeeld.nl');
+        $again = $this->saved('/mail/check?domain=voorbeeld.nl');
+        $b = $this->withCookie('mail_visitor', 'gast-b')->saved('/mail/check?domain=voorbeeld.nl');
+        $teamAgain = $this->actingAs(User::factory()->create())->saved('/mail/check?domain=voorbeeld.nl');
+
+        $this->assertDatabaseCount('mail_scans', 3);
+        $this->assertSame(['team', 'visitor', 'visitor', 'team'], array_column([$team, $a, $b, $teamAgain], 'scope'));
+        $this->assertSame([$a['scan_id']], array_column($again['history'], 'id'));
+        $this->assertSame([$b['scan_id']], array_column($b['history'], 'id'));
+        $this->assertSame([$team['scan_id']], array_column($teamAgain['history'], 'id'));
+        $this->assertCount(3, array_unique([$team['scan_id'], $a['scan_id'], $b['scan_id']]));
+    }
+
+    public function test_a_guest_scan_prunes_guest_scans_older_than_a_year_but_keeps_team_scans(): void
+    {
+        $old = ['domain' => 'oud.nl', 'lang' => 'nl', 'scanned_at' => now()->subYear()->subDay(), 'statuses' => [], 'fingerprint' => 'x', 'result' => []];
+        MailScan::create($old + ['visitor_hash' => hash('sha256', 'iemand')]);
+        MailScan::create($old);
+        MailScan::create(['scanned_at' => now()->subMonths(11)] + $old + ['visitor_hash' => 'recent']);
+
+        $this->events('/mail/check?domain=voorbeeld.nl');
+
+        $this->assertDatabaseMissing('mail_scans', ['visitor_hash' => hash('sha256', 'iemand')]);
+        $this->assertDatabaseHas('mail_scans', ['domain' => 'oud.nl', 'visitor_hash' => null]);
+        $this->assertDatabaseHas('mail_scans', ['visitor_hash' => 'recent']);
+    }
+
+    public function test_a_logged_in_scan_is_stored_and_followed_by_its_history(): void
+    {
+        $user = User::factory()->create();
+
+        // A logged-in user's visitor cookie is ignored: the scan is the team's.
+        $events = $this->actingAs($user)->withCookie('mail_visitor', 'gast-a')->events('/mail/check?domain=voorbeeld.nl&lang=nl');
+
+        $this->assertSame(['start', ...array_fill(0, 8, 'check'), 'done', 'saved'], array_column($events, 'type'));
+        $row = MailScan::sole();
+        $this->assertSame(['voorbeeld.nl', 'nl', 7.0, 'attention', 'Microsoft 365', $user->id], [$row->domain, $row->lang, $row->score, $row->verdict, $row->mail_provider, $row->user_id]);
+        $this->assertSame($events[9]['scan']['checklist'], $row->result['checklist']);
+
+        $saved = end($events);
+        $this->assertSame([$row->id, [], 'team', null], [$saved['scan_id'], $saved['checklist_done'], $saved['scope'], $row->visitor_hash]);
+        $this->assertCount(1, $saved['history']);
+        $this->assertSame([$row->id, 7.0, 'attention', ['Eerste scan']], [$saved['history'][0]['id'], (float) $saved['history'][0]['score'], $saved['history'][0]['verdict'], $saved['history'][0]['changes']]);
+        $this->assertSame('warning', $saved['history'][0]['statuses']['dmarc']);
+    }
+
+    public function test_the_same_result_again_updates_the_latest_scan(): void
+    {
+        $this->actingAs(User::factory()->create())->events('/mail/check?domain=voorbeeld.nl&lang=nl');
+        MailScan::sole()->update(['checklist_done' => ['dmarc', 'weg']]);
+        $this->travel(1)->hours();
+
+        $events = $this->events('/mail/check?domain=voorbeeld.nl&lang=en');
+
+        $row = MailScan::sole();
+        $this->assertSame(['en', ['dmarc']], [$row->lang, $row->checklist_done]);
+        $this->assertTrue($row->scanned_at->isAfter($row->created_at));
+        $this->assertSame([['First scan'], ['dmarc']], [array_column(end($events)['history'], 'changes')[0], end($events)['checklist_done']]);
+    }
+
+    public function test_a_changed_result_adds_a_scan_with_its_changes_and_keeps_the_ticks(): void
+    {
+        $this->actingAs(User::factory()->create())->events('/mail/check?domain=voorbeeld.nl&lang=nl');
+        MailScan::sole()->update(['checklist_done' => ['dmarc', 'weg']]);
+        $this->travel(1)->hours();
+        // DMARC to p=reject (a CNAME wins over the old record), and a second MX host that does not resolve.
+        $this->dns->cname('_dmarc.voorbeeld.nl', '_dmarc.nieuw.example')->txt('_dmarc.nieuw.example', 'v=DMARC1; p=reject; rua=mailto:dmarc@voorbeeld.nl')
+            ->add('voorbeeld.nl', 'MX', '10 kapot.voorbeeld.nl');
+
+        $saved = collect($this->events('/mail/check?domain=voorbeeld.nl&lang=en'))->firstWhere('type', 'saved');
+
+        $this->assertDatabaseCount('mail_scans', 2);
+        $this->assertSame(['dmarc'], $saved['checklist_done']);
+        $this->assertSame(['First scan'], $saved['history'][0]['changes']);
+        $this->assertSame(MailScan::latest('id')->value('id'), $saved['history'][1]['id']);
+        $this->assertContains('Fixed: DMARC is set to p=none: monitoring only', $saved['history'][1]['changes']);
+        $this->assertContains('New: 1 of the 2 mail servers are unreachable', $saved['history'][1]['changes']);
+    }
+
+    public function test_a_failed_save_does_not_break_the_scan(): void
+    {
+        Schema::drop('mail_scans');
+
+        $events = $this->actingAs(User::factory()->create())->events('/mail/check?domain=voorbeeld.nl');
+
+        $this->assertSame('done', end($events)['type']);
+    }
+
+    public function test_checklist_ticks_are_saved_for_ids_of_that_scan_only(): void
+    {
+        $this->actingAs(User::factory()->create())->events('/mail/check?domain=voorbeeld.nl');
+        $row = MailScan::sole();
+        $url = route('mail-check.checklist', $row);
+
+        $this->patchJson($url, ['done' => ['dmarc', 'sender:mailerlite']])->assertNoContent();
+        $this->assertSame(['dmarc', 'sender:mailerlite'], $row->fresh()->checklist_done);
+
+        $this->patchJson($url, ['done' => ['dmarc', 'onbekend']])->assertUnprocessable()->assertJsonValidationErrors('done.1');
+        $this->patchJson($url, [])->assertUnprocessable()->assertJsonValidationErrors('done');
+        $this->patchJson($url, ['done' => []])->assertNoContent();
+        $this->assertSame([], $row->fresh()->checklist_done);
+    }
+
+    public function test_a_guest_ticks_and_deletes_only_their_own_scans(): void
+    {
+        $this->withCredentials(); // JSON test requests send cookies only then, as a same-origin fetch does
+        $id = $this->withCookie('mail_visitor', 'gast-a')->saved('/mail/check?domain=voorbeeld.nl')['scan_id'];
+        $this->patchJson(route('mail-check.checklist', $id), ['done' => ['dmarc']])->assertNoContent();
+
+        $this->withCookie('mail_visitor', 'gast-b');
+        $this->patchJson(route('mail-check.checklist', $id), ['done' => []])->assertNotFound();
+        $this->deleteJson(route('mail-check.destroy', $id))->assertNotFound();
+        $this->actingAs(User::factory()->create())->deleteJson(route('mail-check.destroy', $id))->assertNotFound();
+        $this->app['auth']->forgetGuards();
+
+        $this->withCookie('mail_visitor', 'gast-a')->deleteJson(route('mail-check.destroy', $id))->assertNoContent();
+        $this->assertDatabaseCount('mail_scans', 0);
+    }
+
+    public function test_team_scans_are_for_logged_in_users_only(): void
+    {
+        $this->withCredentials(); // JSON test requests send cookies only then, as a same-origin fetch does
+        $id = $this->actingAs(User::factory()->create())->saved('/mail/check?domain=voorbeeld.nl')['scan_id'];
+        $this->app['auth']->forgetGuards();
+
+        $this->patchJson(route('mail-check.checklist', $id), ['done' => []])->assertNotFound();
+        $this->deleteJson(route('mail-check.destroy', $id))->assertNotFound();
+        $this->withCookie('mail_visitor', 'gast-a')->deleteJson(route('mail-check.destroy', $id))->assertNotFound();
+
+        $this->actingAs(User::factory()->create())->deleteJson(route('mail-check.destroy', $id))->assertNoContent();
+        $this->assertDatabaseCount('mail_scans', 0);
+    }
+
+    public function test_scan_mutations_are_rate_limited(): void
+    {
+        foreach (['mail-check.checklist', 'mail-check.destroy'] as $name) {
+            $this->assertContains('throttle:60,1', Route::getRoutes()->getByName($name)->middleware());
+        }
     }
 
     public function test_texts_follow_the_language(): void
@@ -101,8 +271,8 @@ class MailCheckStreamTest extends TestCase
         $nl = $this->events('/mail/check?domain=voorbeeld.nl&lang=nl');
         $en = $this->events('/mail/check?domain=voorbeeld.nl&lang=en');
 
-        $this->assertSame('DMARC staat op p=none: alleen meekijken', collect(end($nl)['scan']['findings'])->firstWhere('code', 'dmarc_policy_none')['title']);
-        $this->assertSame('DMARC is set to p=none: monitoring only', collect(end($en)['scan']['findings'])->firstWhere('code', 'dmarc_policy_none')['title']);
+        $this->assertSame('DMARC staat op p=none: alleen meekijken', collect(self::done($nl)['findings'])->firstWhere('code', 'dmarc_policy_none')['title']);
+        $this->assertSame('DMARC is set to p=none: monitoring only', collect(self::done($en)['findings'])->firstWhere('code', 'dmarc_policy_none')['title']);
     }
 
     public function test_parked_domain_is_decided_before_mx_and_spf_are_sent(): void
@@ -118,7 +288,7 @@ class MailCheckStreamTest extends TestCase
         $this->assertContains('parked_detected', array_column($checks[0]['findings'], 'code'));
         $this->assertSame(['not_set', 0], [$checks[3]['check']['status'], $checks[3]['check']['weight']]);
 
-        $scan = end($events)['scan'];
+        $scan = self::done($events);
         $this->assertTrue($scan['is_parked']);
         $this->assertSame('none', $scan['mail_provider']['key']);
         // SPF 25 + DMARC 35 + DNSSEC 2.5 (off) of 65.
@@ -140,11 +310,11 @@ class MailCheckStreamTest extends TestCase
         $checked = 0;
         foreach (['voorbeeld.nl', 'geparkeerd.nl'] as $domain) {
             $events = $this->events("/mail/check?domain=$domain");
-            foreach (end($events)['scan']['checks'] as $key => $check) {
+            foreach (self::done($events)['checks'] as $key => $check) {
                 if (in_array($check['status'], ['not_set', 'not_found', 'error'], true)) {
                     continue;
                 }
-                $major = array_column(array_filter(end($events)['scan']['findings'], fn ($f) => $f['check'] === $key && ! $f['is_minor']), 'severity');
+                $major = array_column(array_filter(self::done($events)['findings'], fn ($f) => $f['check'] === $key && ! $f['is_minor']), 'severity');
                 $expected = in_array('critical', $major, true) ? 'critical' : (in_array('warning', $major, true) ? 'warning' : 'ok');
                 $this->assertSame($expected, $check['status'], "$domain $key");
                 $checked++;
@@ -164,7 +334,7 @@ class MailCheckStreamTest extends TestCase
     {
         $events = $this->events('/mail/check?domain=voorbeeld.nl');
 
-        $this->assertSame('DMARC is set to p=none: monitoring only', collect(end($events)['scan']['findings'])->firstWhere('code', 'dmarc_policy_none')['title']);
+        $this->assertSame('DMARC is set to p=none: monitoring only', collect(self::done($events)['findings'])->firstWhere('code', 'dmarc_policy_none')['title']);
         $this->get('/mail')->assertInertia(fn ($page) => $page->component('MailCheck/Index', false)->where('lang', 'en'));
         $this->get('/mail?lang=nl')->assertInertia(fn ($page) => $page->component('MailCheck/Index', false)->where('lang', 'nl'));
     }
@@ -174,7 +344,7 @@ class MailCheckStreamTest extends TestCase
         $this->dns->fail('_dmarc.voorbeeld.nl', 'TXT', DnsStatus::Timeout);
 
         $events = $this->events('/mail/check?domain=voorbeeld.nl');
-        $scan = end($events)['scan'];
+        $scan = self::done($events);
 
         $this->assertSame('error', $scan['checks']['dmarc']['status']);
     }
@@ -187,7 +357,7 @@ class MailCheckStreamTest extends TestCase
         $failing->shouldReceive('resolveMany')->andReturnUsing(fn ($queries) => array_map(fn ($q) => new DnsAnswer($q[0], $q[1], DnsStatus::ServFail), $queries));
 
         $events = $this->events('/mail/check?domain=voorbeeld.nl');
-        $scan = end($events)['scan'];
+        $scan = self::done($events);
 
         $this->assertNull($scan['score']);
         $this->assertNull($scan['mail_provider']);
@@ -211,6 +381,18 @@ class MailCheckStreamTest extends TestCase
     {
         $this->get('/mail?domain=WWW.Voorbeeld.NL/&lang=en')->assertOk()->assertInertia(fn ($page) => $page
             ->component('MailCheck/Index', false)->where('domain', 'voorbeeld.nl')->where('lang', 'en'));
+    }
+
+    /** @param  list<array<string, mixed>>  $events */
+    private static function done(array $events): array
+    {
+        return collect($events)->firstWhere('type', 'done')['scan'];
+    }
+
+    /** @return array<string, mixed> */
+    private function saved(string $uri): array
+    {
+        return collect($this->events($uri))->firstWhere('type', 'saved');
     }
 
     /** @return list<array<string, mixed>> */
