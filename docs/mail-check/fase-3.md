@@ -55,6 +55,8 @@ Getest op de ontwikkelserver (via Tailscale): https://ai-kva-01.tailecd6e0.ts.ne
   EN en NL.
 - Onder "Wat wij adviseren" staan alleen de punten die meetellen voor het oordeel (kritiek en waarschuwing), maximaal
   drie, met titel en advies. Zijn die er niet, dan staat er "Niets dringends: de basis is in orde."
+- "Kopieer compact" / "Copy compact" maakt een liggende versie (750×300, op dubbele resolutie) voor in een offerte:
+  dezelfde gegevens, adviezen alleen met titel. Zonder logo vervalt de voetregel en is de kaart 272 hoog.
 
 **Techniek**
 - Eén nieuwe tabel `mail_scans`. Bevindingen, diensten en DKIM-selectors staan in de opgeslagen scan (JSON). Losse
