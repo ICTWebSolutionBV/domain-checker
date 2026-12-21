@@ -14,6 +14,7 @@ import { intlLocale, t } from './useMailCheckI18n'
  *   const { render } = useScanImage()
  *   const blob = await render(scan)             // logo as set by showLogo
  *   const blob = await render(scan, { logo: false })
+ *   const blob = await render(scan, { compact: true })  // 750×300 landscape card
  */
 
 const LOGO_KEY = 'mailcheck.showLogo'
@@ -209,22 +210,166 @@ function loadLogo() {
     return logoPromise
 }
 
-async function draw(scan, { logo: withLogo = showLogo.value } = {}) {
+/** White card with the brand band on top, drawn at SCALE; fonts are loaded first. */
+async function createCard(width, height, band) {
     await Promise.all(['400', '500', '600', '700'].map((w) => document.fonts.load(font(w, 32))))
-    const logo = withLogo ? await loadLogo().catch(() => null) : null
-
     const canvas = document.createElement('canvas')
-    canvas.width = SIZE * SCALE
-    canvas.height = SIZE * SCALE
+    canvas.width = width * SCALE
+    canvas.height = height * SCALE
     const ctx = canvas.getContext('2d')
     ctx.scale(SCALE, SCALE)
     ctx.textBaseline = 'alphabetic'
 
     ctx.fillStyle = '#fff'
-    ctx.fillRect(0, 0, SIZE, SIZE)
-    // Thin brand band on top.
+    ctx.fillRect(0, 0, width, height)
     ctx.fillStyle = '#4f46e5'
-    ctx.fillRect(0, 0, SIZE, 10)
+    ctx.fillRect(0, 0, width, band)
+    return { canvas, ctx }
+}
+
+function toPng(canvas) {
+    return new Promise((resolve, reject) =>
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('toBlob'))), 'image/png'),
+    )
+}
+
+/** Score ring; k scales the whole ring (1 = radius 74). */
+function drawRing(ctx, score, cx, cy, k = 1) {
+    ctx.lineWidth = 18 * k
+    ctx.lineCap = 'round'
+    ctx.strokeStyle = C.track
+    ctx.beginPath()
+    ctx.arc(cx, cy, 74 * k, 0, Math.PI * 2)
+    ctx.stroke()
+    if (score > 0) {
+        ctx.strokeStyle = C[scoreTone(score)].fill
+        ctx.beginPath()
+        ctx.arc(cx, cy, 74 * k, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * Math.min(score, 10)) / 10)
+        ctx.stroke()
+    }
+    ctx.textAlign = 'center'
+    ctx.fillStyle = C.ink
+    ctx.font = font(700, 54 * k)
+    ctx.fillText(score.toLocaleString(intlLocale(), { maximumFractionDigits: 1 }), cx, cy + 12 * k)
+    ctx.font = font(500, 26 * k)
+    ctx.fillStyle = C.muted
+    ctx.fillText(t('van 10', '/ 10'), cx, cy + 44 * k)
+    ctx.textAlign = 'left'
+}
+
+const statusWord = (scan, status) =>
+    scan.is_parked && status === 'not_set' ? t('N.v.t.', 'N/A') : statusMeta(status).label
+
+const adviceHeading = (scan) =>
+    scan.is_parked
+        ? t('Dit domein mailt niet. Wat wij adviseren:', 'This domain sends no mail. What we advise:')
+        : t('Wat wij adviseren', 'What we advise')
+
+const nothingUrgent = () => t('Niets dringends: de basis is in orde.', 'Nothing urgent: the basics are in order.')
+
+const footerText = (scan) =>
+    `${t('Gecontroleerd door', 'Checked by')} ICTWebSolution B.V. · ${formatShortDate(scan.scanned_at)} · help@ictwebsolution.nl`
+
+function draw(scan, { logo = showLogo.value, compact = false } = {}) {
+    return compact ? drawCompact(scan, logo) : drawSquare(scan, logo)
+}
+
+/** Landscape card: at full A4 text width it is under 7 cm high, so it rarely forces a page break. */
+async function drawCompact(scan, withLogo) {
+    const W = 750
+    const P = 24
+    const panelX = 484
+    const leftW = panelX - P - 20
+    // No footer without the logo, so no empty strip either.
+    const { canvas, ctx } = await createCard(W, withLogo ? 300 : 272, 5)
+    const logo = withLogo ? await loadLogo().catch(() => null) : null
+
+    // ── Header ──
+    if (logo) ctx.drawImage(logo, W - P - 120, 22, 120, 30)
+    ctx.fillStyle = C.ink
+    ctx.fillText(fitSize(ctx, scan.domain, 700, 26, 16, W - P * 2 - (withLogo ? 140 : 0)), P, 39)
+    ctx.font = font(400, 13)
+    ctx.fillStyle = C.muted
+    ctx.fillText(`${t('Mailbeveiliging', 'Email security')} · ${dateLabel(scan.scanned_at)}`, P, 59)
+    ctx.fillStyle = C.line
+    ctx.fillRect(P, 70, W - P * 2, 1)
+
+    // ── Score ring + verdict ──
+    const cy = 120
+    drawRing(ctx, scan.score, P + 37, cy, 0.45)
+    const vx = P + 90
+    const vw = P + leftW - vx
+    ctx.font = font(400, 13.5)
+    const sentence = wrap(ctx, scan.verdict_sentence ?? '', vw, 3)
+    const verdict = verdictMeta(scan.verdict)
+    let vy = cy - (24 + sentence.length * 18) / 2 + 17
+    ctx.fillStyle = C[verdict.tone].text
+    ctx.fillText(fitSize(ctx, verdict.label, 700, 20, 15, vw), vx, vy)
+    ctx.font = font(400, 13.5)
+    ctx.fillStyle = C.body
+    vy += 3
+    sentence.forEach((line) => ctx.fillText(line, vx, (vy += 18)))
+
+    // ── What to do: titles only ──
+    let ay = 185
+    ctx.font = font(600, 13)
+    ctx.fillStyle = C.muted
+    ctx.fillText(adviceHeading(scan), P, ay)
+    const actions = topActions(scan)
+    if (!actions.length) {
+        ctx.font = font(500, 14)
+        ctx.fillStyle = C.emerald.text
+        ctx.fillText(nothingUrgent(), P, ay + 24)
+    }
+    actions.forEach((a, i) => {
+        ay += 24
+        ctx.fillStyle = C[a.tone].fill
+        ctx.beginPath()
+        ctx.arc(P + 9, ay - 5, 9, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = '#fff'
+        ctx.font = font(700, 12)
+        ctx.textAlign = 'center'
+        ctx.fillText(String(i + 1), P + 9, ay - 0.7)
+        ctx.textAlign = 'left'
+        ctx.fillStyle = C.ink
+        ctx.fillText(fitSize(ctx, a.title, 600, 14, 12, leftW - 27), P + 27, ay)
+    })
+
+    // ── Protocols: one column of eight ──
+    const rowH = 22
+    const gridY = 82
+    ctx.fillStyle = C.panel
+    roundRect(ctx, panelX, gridY - 4, W - P - panelX, rowH * checks.length + 8, 8)
+    ctx.fill()
+    checks.forEach((check, i) => {
+        const mid = gridY + i * rowH + rowH / 2
+        const status = scan.checks?.[check.key]?.status ?? 'error'
+        drawSymbol(ctx, status, panelX + 18, mid, 7)
+        ctx.font = font(600, 13.5)
+        ctx.fillStyle = C.ink
+        ctx.fillText(check.label, panelX + 34, mid + 4.5)
+        ctx.font = font(500, 13)
+        ctx.fillStyle = C[statusMeta(status).tone].text
+        ctx.textAlign = 'right'
+        ctx.fillText(statusWord(scan, status), W - P - 12, mid + 4.5)
+        ctx.textAlign = 'left'
+    })
+
+    if (withLogo) {
+        ctx.fillStyle = C.line
+        ctx.fillRect(P, 270, W - P * 2, 1)
+        ctx.font = font(400, 12)
+        ctx.fillStyle = C.muted
+        ctx.fillText(footerText(scan), P, 288)
+    }
+
+    return toPng(canvas)
+}
+
+async function drawSquare(scan, withLogo) {
+    const { canvas, ctx } = await createCard(SIZE, SIZE, 10)
+    const logo = withLogo ? await loadLogo().catch(() => null) : null
 
     const date = dateLabel(scan.scanned_at)
 
@@ -255,27 +400,7 @@ async function draw(scan, { logo: withLogo = showLogo.value } = {}) {
     const ringR = 74
     const cx = PAD + ringR + 6
     const cy = 250 + ringR
-    const tone = C[scoreTone(scan.score)]
-    ctx.lineWidth = 18
-    ctx.lineCap = 'round'
-    ctx.strokeStyle = C.track
-    ctx.beginPath()
-    ctx.arc(cx, cy, ringR, 0, Math.PI * 2)
-    ctx.stroke()
-    if (scan.score > 0) {
-        ctx.strokeStyle = tone.fill
-        ctx.beginPath()
-        ctx.arc(cx, cy, ringR, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * Math.min(scan.score, 10)) / 10)
-        ctx.stroke()
-    }
-    ctx.textAlign = 'center'
-    ctx.fillStyle = C.ink
-    ctx.font = font(700, 54)
-    ctx.fillText(scan.score.toLocaleString(intlLocale(), { maximumFractionDigits: 1 }), cx, cy + 12)
-    ctx.font = font(500, 26)
-    ctx.fillStyle = C.muted
-    ctx.fillText(t('van 10', '/ 10'), cx, cy + 44)
-    ctx.textAlign = 'left'
+    drawRing(ctx, scan.score, cx, cy)
 
     const vx = cx + ringR + 52
     const vw = SIZE - PAD - vx
@@ -318,7 +443,7 @@ async function draw(scan, { logo: withLogo = showLogo.value } = {}) {
         ctx.fillText(check.label, x + 48, rowMid + 10)
         const labelW = ctx.measureText(check.label).width
 
-        const word = scan.is_parked && status === 'not_set' ? t('N.v.t.', 'N/A') : meta.label
+        const word = statusWord(scan, status)
         ctx.fillStyle = C[meta.tone].text
         ctx.textAlign = 'right'
         ctx.fillText(fitSize(ctx, word, 500, 26, 26, colW - 12 - 48 - labelW - 16), x + colW - 12, rowMid + 9)
@@ -334,19 +459,13 @@ async function draw(scan, { logo: withLogo = showLogo.value } = {}) {
     let ay = 686
     ctx.font = font(600, 26)
     ctx.fillStyle = C.muted
-    ctx.fillText(
-        scan.is_parked
-            ? t('Dit domein mailt niet. Wat wij adviseren:', 'This domain sends no mail. What we advise:')
-            : t('Wat wij adviseren', 'What we advise'),
-        PAD,
-        ay,
-    )
+    ctx.fillText(adviceHeading(scan), PAD, ay)
     const actions = topActions(scan)
     if (!actions.length) {
         ay += 50
         ctx.font = font(500, 30)
         ctx.fillStyle = C.emerald.text
-        ctx.fillText(t('Niets dringends: de basis is in orde.', 'Nothing urgent: the basics are in order.'), PAD, ay)
+        ctx.fillText(nothingUrgent(), PAD, ay)
     }
     // Each action is a title line plus at most one advice line; worst case (3 × 2) ends at ~945, above the footer rule.
     actions.forEach((a, i) => {
@@ -377,23 +496,10 @@ async function draw(scan, { logo: withLogo = showLogo.value } = {}) {
         ctx.fillStyle = C.line
         ctx.fillRect(PAD, 972, INNER, 2)
         ctx.fillStyle = C.muted
-        ctx.fillText(
-            fitSize(
-                ctx,
-                `${t('Gecontroleerd door', 'Checked by')} ICTWebSolution B.V. · ${formatShortDate(scan.scanned_at)} · help@ictwebsolution.nl`,
-                400,
-                26,
-                26,
-                INNER,
-            ),
-            PAD,
-            1020,
-        )
+        ctx.fillText(fitSize(ctx, footerText(scan), 400, 26, 26, INNER), PAD, 1020)
     }
 
-    return new Promise((resolve, reject) =>
-        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('toBlob'))), 'image/png'),
-    )
+    return toPng(canvas)
 }
 
 export function useScanImage() {

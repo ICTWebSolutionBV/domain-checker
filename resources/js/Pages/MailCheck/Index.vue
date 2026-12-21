@@ -442,6 +442,7 @@ const problem = computed(() => {
                             {{ t('Opnieuw scannen', 'Scan again') }}
                         </button>
                         <ShareImageButton :scan="scan" :disabled="!isComplete" />
+                        <ShareImageButton :scan="scan" :disabled="!isComplete" compact />
                         <button
                             ref="letterBtn"
                             type="button"

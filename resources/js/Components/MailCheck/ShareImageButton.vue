@@ -6,8 +6,8 @@ import { showLogo, useScanImage } from '@/composables/useScanImage'
 import { t } from '@/composables/useMailCheckI18n'
 
 /**
- * "Kopieer als afbeelding": renders the scan as a square summary card and
- * offers copy, download and (on phones) share. Extra attributes such as
+ * "Kopieer als afbeelding": renders the scan as a square summary card (or with
+ * `compact` a landscape one) and offers copy, download and (on phones) share. Extra attributes such as
  * class="ui-btn-sm" land on the button.
  */
 defineOptions({ inheritAttrs: false })
@@ -15,6 +15,7 @@ defineOptions({ inheritAttrs: false })
 const props = defineProps({
     scan: { type: Object, required: true },
     disabled: { type: Boolean, default: false },
+    compact: { type: Boolean, default: false },
 })
 
 const { render } = useScanImage()
@@ -30,7 +31,7 @@ const fileName = computed(() => {
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' })
         .format(new Date(props.scan.scanned_at ?? Date.now()))
         .replaceAll('-', '')
-    return `mailcheck-${props.scan.domain}-${day}.png`
+    return `mailcheck-${props.scan.domain}-${day}${props.compact ? '-compact' : ''}.png`
 })
 const canShare = computed(() => !!file.value && !!navigator.canShare?.({ files: [file.value] }))
 
@@ -44,7 +45,7 @@ function reset() {
 function openDialog() {
     reset()
     open.value = true
-    const promise = (blobPromise = render(props.scan))
+    const promise = (blobPromise = render(props.scan, { compact: props.compact }))
     promise.then(
         (blob) => {
             if (blobPromise !== promise || !open.value) return
@@ -122,7 +123,7 @@ async function share() {
         @click="openDialog"
     >
         <ImageDown class="w-4 h-4 shrink-0" aria-hidden="true" />
-        {{ t('Kopieer als afbeelding', 'Copy as image') }}
+        {{ compact ? t('Kopieer compact', 'Copy compact') : t('Kopieer als afbeelding', 'Copy as image') }}
     </button>
 
     <Teleport to="body">
@@ -140,7 +141,8 @@ async function share() {
                 <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-hidden="true" @click="close" />
                 <Dialog
                     labelledby="share-image-title"
-                    class="relative w-full max-w-md bg-surface rounded-t-2xl sm:rounded-2xl shadow-overlay border border-hairline dark:border-gray-700 overflow-hidden max-h-[calc(100dvh-0.75rem)] flex flex-col"
+                    :class="compact ? 'max-w-2xl' : 'max-w-md'"
+                    class="relative w-full bg-surface rounded-t-2xl sm:rounded-2xl shadow-overlay border border-hairline dark:border-gray-700 overflow-hidden max-h-[calc(100dvh-0.75rem)] flex flex-col"
                     @close="close"
                 >
                     <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-hairline shrink-0">
@@ -159,7 +161,8 @@ async function share() {
 
                     <div class="p-5 overflow-y-auto">
                         <div
-                            class="aspect-square w-full rounded-xl border border-hairline bg-gray-50 dark:bg-gray-800/60 overflow-hidden flex items-center justify-center"
+                            :class="compact ? 'aspect-5/2' : 'aspect-square'"
+                            class="w-full rounded-xl border border-hairline bg-gray-50 dark:bg-gray-800/60 overflow-hidden flex items-center justify-center"
                         >
                             <img
                                 v-if="previewUrl"
