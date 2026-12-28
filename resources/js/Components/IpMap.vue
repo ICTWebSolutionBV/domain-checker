@@ -1,90 +1,99 @@
 <script setup>
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
 
 const props = defineProps({
     lat: { type: Number, required: true },
     lon: { type: Number, required: true },
 })
 
-const ZOOM = 9
+const KEY = import.meta.env.VITE_MAPCHIEF_API_KEY
+const ZOOM = 8
+// The light style of Map Chief has bright blue water: [layers, property, a softer colour]
+const LIGHT = [
+    [/^water$/, 'fill-color', '#cddfe4'],
+    [/^water_(stream|river)$/, 'line-color', '#cddfe4'],
+    [/^water_.*label/, 'text-halo-color', '#cddfe4'],
+    [/^earth$/, 'fill-color', '#efece5'],
+    [/^landuse_(park|urban_green)$/, 'fill-color', '#dbe6d0'],
+]
 const el = ref(null)
 let map = null
 let marker = null
-let tiles = null
 let themeObserver = null
+let gone = false
 
-// Dark Matter in dark mode, Voyager otherwise
-function tileUrl() {
-    const style = document.documentElement.classList.contains('dark') ? 'dark_all' : 'voyager'
-    return `https://basemaps.cartocdn.com/rastertiles/${style}/{z}/{x}/{y}{r}.png?key=${import.meta.env.VITE_CARTO_BASEMAP_KEY ?? ''}`
-}
+const isDark = () => document.documentElement.classList.contains('dark')
 
-onMounted(() => {
-    // Scroll-wheel zoom off, so scrolling the page past the map does not get stuck in it
-    map = L.map(el.value, { scrollWheelZoom: false }).setView([props.lat, props.lon], ZOOM)
-    tiles = L.tileLayer(tileUrl(), {
-        maxZoom: 19,
-        // CARTO's terms require this attribution on every map
-        attribution:
-            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    }).addTo(map)
-    marker = L.circleMarker([props.lat, props.lon], {
-        radius: 8,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: '#4f46e5',
-        fillOpacity: 1,
-    }).addTo(map)
+onMounted(async () => {
+    if (!KEY) return
 
-    // The theme toggle flips the dark class on <html>; setUrl only redraws when the URL changes
-    themeObserver = new MutationObserver(() => tiles.setUrl(tileUrl()))
+    // Only fetched when a map is shown: the library is larger than the rest of the page
+    const [{ Map, MapStyle }, { Marker, NavigationControl }] = await Promise.all([
+        import('@chieftools/mapchief'),
+        import('maplibre-gl'),
+        import('@chieftools/mapchief/style.css'),
+    ])
+    if (gone) return
+
+    let dark = isDark()
+    map = new Map({
+        container: el.value,
+        apiKey: KEY,
+        style: dark ? MapStyle.DARK : MapStyle.LIGHT,
+        language: 'en',
+        center: [props.lon, props.lat],
+        zoom: ZOOM,
+        maxZoom: 18,
+        buildings: false,
+        attributionControl: { compact: false },
+        // A flat map that stays north up
+        maxPitch: 0,
+        dragRotate: false,
+        // Zooming takes Ctrl or Cmd with the wheel, so scrolling the page past the map does not get stuck in it
+        cooperativeGestures: true,
+    })
+    // A new style drops the colours again
+    map.on('style.load', () => {
+        if (dark) return
+        for (const { id } of map.getStyle().layers) {
+            for (const [layers, property, colour] of LIGHT) {
+                if (layers.test(id)) map.setPaintProperty(id, property, colour)
+            }
+        }
+    })
+    map.touchZoomRotate.disableRotation()
+    map.keyboard.disableRotation()
+    map.addControl(new NavigationControl({ showCompass: false }), 'top-left')
+
+    const dot = document.createElement('div')
+    dot.className = 'size-4.5 rounded-full border-2 border-white bg-indigo-600'
+    marker = new Marker({ element: dot }).setLngLat([props.lon, props.lat]).addTo(map)
+
+    // The theme toggle flips the dark class on <html>
+    themeObserver = new MutationObserver(() => {
+        if (dark === isDark()) return
+        dark = isDark()
+        map.setStyle(dark ? MapStyle.DARK : MapStyle.LIGHT)
+    })
     themeObserver.observe(document.documentElement, { attributeFilter: ['class'] })
 })
 
 watch(
-    () => [props.lat, props.lon],
-    (latLon) => {
-        map?.setView(latLon, ZOOM)
-        marker?.setLatLng(latLon)
+    () => [props.lon, props.lat],
+    (center) => {
+        map?.jumpTo({ center, zoom: ZOOM })
+        marker?.setLngLat(center)
     },
 )
 
 onBeforeUnmount(() => {
+    gone = true
     themeObserver?.disconnect()
     map?.remove()
 })
 </script>
 
 <template>
-    <!-- isolate keeps Leaflet's z-indexes (up to 1000) from covering the app's menus -->
-    <div ref="el" class="isolate w-full" role="region" aria-label="Map of the approximate location" />
+    <!-- isolate keeps the map's own layers from covering the app's menus -->
+    <div v-if="KEY" ref="el" class="isolate w-full" role="region" aria-label="Map of the approximate location" />
 </template>
-
-<style>
-/* Leaflet's controls are white; darken them with the tiles. One class more than leaflet.css, so these win. */
-.dark .leaflet-container {
-    background: #262626;
-}
-.dark .leaflet-bar a {
-    background-color: #1f2937;
-    border-bottom-color: #374151;
-    color: #e5e7eb;
-}
-.dark .leaflet-bar a:hover,
-.dark .leaflet-bar a:focus {
-    background-color: #374151;
-}
-.dark .leaflet-bar a.leaflet-disabled {
-    background-color: #111827;
-    color: #4b5563;
-}
-.dark .leaflet-container .leaflet-control-attribution {
-    background: rgb(17 24 39 / 0.8);
-    color: #9ca3af;
-}
-.dark .leaflet-container .leaflet-control-attribution a {
-    color: #818cf8;
-}
-</style>
