@@ -25,7 +25,7 @@ Getest op de ontwikkelserver (via Tailscale): https://ai-kva-01.tailecd6e0.ts.ne
   voor alle collega's weg mag; een bezoeker krijgt die vraag niet. Een scan van een ander geeft 404, zodat niet te zien
   is of hij bestaat.
 - Scans van bezoekers worden na een jaar opgeruimd, op het moment dat er een nieuwe bezoekersscan wordt opgeslagen. Er
-  draait voor deze site geen scheduler. Teamscans blijven staan.
+  draaide toen nog geen scheduler voor deze site. Teamscans blijven staan.
 - Er staat één regel per uitkomst:
   - Een scan met precies dezelfde uitkomst als de vorige van dat domein werkt die regel bij (nieuwe datum) en maakt
     geen nieuwe.

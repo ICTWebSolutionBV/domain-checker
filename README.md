@@ -227,7 +227,14 @@ worker listening anywhere else silently processes nothing. `deploy.sh` runs
 `php artisan queue:restart` so the worker picks up each deploy's code. Failed
 jobs land in `failed_jobs` — check with `php artisan queue:failed`.
 
-The app has no scheduled tasks, so no scheduler entry is needed.
+**A scheduler cronjob is required.** `routes/console.php` schedules one task:
+`mail-check:monitor`, every night at 03:00 (Europe/Amsterdam). It scans the
+monitored domains and mails new issues. Without the cronjob it never runs. In
+Ploi, add a cronjob that runs every minute (`* * * * *`) as the site's user:
+
+```bash
+php /home/your-site-user/your-domain.com/artisan schedule:run
+```
 
 ### 5. Environment variables
 

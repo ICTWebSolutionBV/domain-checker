@@ -48,7 +48,7 @@ dekken dat al. DMARC-rapporten verwerken is ook overgeslagen, omdat de rapporten
 - **Opslag:** een nieuwe tabel `mail_monitors` met het domein, wie het toevoegde, de laatste scan, de open punten en de
   punten waarover al gemaild is.
 - **Planning:** de nachtscan staat in `routes/console.php`. Hij draait alleen als op de server een cron
-  `php artisan schedule:run` loopt. Die cron is er voor de domain-checker nog niet.
+  `php artisan schedule:run` loopt. Die cron draait in Ploi sinds 19 december 2026, elke minuut.
 
 ## Controle
 
