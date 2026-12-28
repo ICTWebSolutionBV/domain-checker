@@ -63,9 +63,10 @@ class SecurityHeaders
      *   from our own build output, so nothing about rendering this page
      *   depends on a host we do not control.
      * - connect-src is 'self' because every check streams from our own SSE
-     *   endpoints; the registry traffic happens server-side. The one exception
-     *   is ipify, which only the visitor's browser can ask for its own
-     *   IPv4 and IPv6 address.
+     *   endpoints; the registry traffic happens server-side. The exceptions
+     *   are ipify, which only the visitor's browser can ask for its own
+     *   IPv4 and IPv6 address, and Map Chief for the map on the IP pages.
+     * - worker-src has blob: because the map library starts its worker from one.
      */
     private function contentSecurityPolicy(): string
     {
@@ -80,10 +81,10 @@ class SecurityHeaders
         $script = trim("'self' 'nonce-{$nonce}' ".$assetOrigins);
         $style = trim("'self' 'nonce-{$nonce}' ".$assetOrigins);
         $font = trim("'self' ".$assetOrigins);
-        // basemaps.cartocdn.com serves the map tiles on the IP pages
-        $img = trim("'self' data: https://basemaps.cartocdn.com ".$assetOrigins);
+        $img = trim("'self' data: ".$assetOrigins);
         // The My IP page asks ipify for the visitor's IPv4 and IPv6 address separately
-        $connect = trim("'self' https://api4.ipify.org https://api6.ipify.org ".$assetOrigins);
+        // and the map on the IP pages comes from Map Chief
+        $connect = trim("'self' https://api4.ipify.org https://api6.ipify.org https://api.map.chief.app https://cdn.map.chief.app https://map.chief.app ".$assetOrigins);
 
         return implode('; ', [
             "default-src 'self'",
@@ -92,6 +93,7 @@ class SecurityHeaders
             "font-src {$font}",
             "img-src {$img}",
             "connect-src {$connect}",
+            "worker-src 'self' blob:",
             "base-uri 'self'",
             "form-action 'self'",
             "frame-ancestors 'none'",

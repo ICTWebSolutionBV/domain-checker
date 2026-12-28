@@ -23,8 +23,10 @@ class ContentSecurityPolicyTest extends TestCase
         $this->assertStringContainsString("frame-ancestors 'none'", $policy);
         $this->assertStringContainsString("object-src 'none'", $policy);
 
-        // The map on the IP pages loads its tiles from CARTO.
-        $this->assertMatchesRegularExpression('/img-src [^;]*https:\/\/basemaps\.cartocdn\.com/', $policy);
+        // The map on the IP pages comes from Map Chief and is drawn by a worker
+        // that its library starts from a blob.
+        $this->assertMatchesRegularExpression('#connect-src [^;]*https://api\.map\.chief\.app https://cdn\.map\.chief\.app https://map\.chief\.app#', $policy);
+        $this->assertStringContainsString("worker-src 'self' blob:", $policy);
 
         // The My IP page detects both address families through ipify.
         $this->assertMatchesRegularExpression('/connect-src [^;]*https:\/\/api4\.ipify\.org https:\/\/api6\.ipify\.org/', $policy);

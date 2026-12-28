@@ -28,11 +28,11 @@
         "vue-eslint-parser": "^10.4.1"
     },
     "dependencies": {
+        "@chieftools/mapchief": "^0.12.0",
         "@inertiajs/vue3": "^3.0.3",
         "@lucide/vue": "^1.45.0",
         "@simplewebauthn/browser": "^14.0.0",
         "jspdf": "^4.2.1",
-        "leaflet": "^1.9.4",
         "modern-screenshot": "^4.7.0",
         "vue": "^3.5.32"
     }
