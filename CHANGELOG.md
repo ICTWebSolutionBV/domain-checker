@@ -28,6 +28,7 @@ bumps, so the omission mattered.
 - **Admin and two-factor authorization hardened**, with regression tests in `tests/Feature/AdminUserSecurityTest.php` and `tests/Feature/TwoFactorSettingsTest.php`.
 - **`league/commonmark` 2.9.0 → 2.10.0**, patching four advisories.
 - **`nanoid` → 3.3.18**, patching the infinite-loop advisory.
+- **Dependency advisories cleared again (2026-12-28):** 69 Composer advisories in 15 packages (`laravel/framework` 13.44.1 → 13.49.0, `laravel/fortify`, the Symfony 8.2.2 releases, `guzzlehttp/guzzle` 8.9.1, `nesbot/carbon`, `league/commonmark` and the WebAuthn libraries) and the npm advisory for `minimatch`.
 
 - **Password-reset links can no longer be pointed at another host.** `trustProxies(at: '*')` trusted `X-Forwarded-Host`, so a forged header produced a genuine reset mail carrying a valid token on a host the sender chose. The host is no longer taken from the request: `X-Forwarded-Host` is untrusted, `trustHosts()` is pinned to `APP_URL`, and every URL is generated from `APP_URL`.
 - **Registrar credentials are admin-only.** `PUT /settings/api` sat in the plain `auth` group, so any account could rewrite the global Realtime Register host and API key — and exfiltrate the key by pointing the host at its own server.
